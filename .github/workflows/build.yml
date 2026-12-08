@@ -12,12 +12,12 @@ uses: actions/checkout@v4
 ​- name: Set up JDK 17
 uses: actions/setup-java@v4
 with:
-java-version: "17"
-distribution: "temurin"
+java-version: '17'
+distribution: 'temurin'
 ​- name: Setup Gradle
 uses: gradle/actions/setup-gradle@v4
 with:
-gradle-version: "8.7"
+gradle-version: '8.7'
 ​- name: Generate Project Files
 run: |
 mkdir -p app/src/main/java/com/aura/mindfulhabits app/src/main/res/xml app/src/main/res/drawable app/src/main/assets
@@ -60,16 +60,9 @@ targetSdk = 35
 versionCode = 1
 versionName = "1.0"
 }
-compileOptions {
-sourceCompatibility = JavaVersion.VERSION_17
-targetCompatibility = JavaVersion.VERSION_17
-}
-kotlinOptions {
-jvmTarget = "17"
-}
-buildFeatures {
-compose = true
-}
+compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+kotlinOptions { jvmTarget = "17" }
+buildFeatures { compose = true }
 }
 dependencies {
 implementation("androidx.core:core-ktx:1.13.1")
@@ -79,43 +72,17 @@ implementation("androidx.glance:glance-appwidget:1.1.1")
 implementation("androidx.glance:glance-material3:1.1.1")
 }
 EOF
-​cat << 'EOF' > app/src/main/res/drawable/aura_app_icon.xml
-<?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-android:width="108dp"
-android:height="108dp"
-android:viewportWidth="108"
-android:viewportHeight="108">
-<path
-android:fillColor="#E0F2FE"
-android:pathData="M0,0h108v108h-108z" />
-<path
-android:fillColor="#DDD6FE"
-android:pathData="M84,22 A22,22 0 1,0 83.9,22 Z" />
-<path
-android:fillColor="#FFFFFF"
-android:pathData="M34,68 L74,68 A14,14 0 0,0 74,40 A18,18 0 0,0 39,35 A13,13 0 0,0 34,68 Z" />
-<path
-android:fillColor="#A7F3D0"
-android:pathData="M54,76 C48,70 46,64 54,58 C62,64 60,70 54,76 Z" />
-</vector>
-EOF
 ​cat << 'EOF' > app/src/main/AndroidManifest.xml
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 <uses-permission android:name="android.permission.INTERNET" />
 <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-<application android:allowBackup="true" android:label="Aura" android:icon="@drawable/aura_app_icon" android:roundIcon="@drawable/aura_app_icon" android:supportsRtl="true" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+<application android:allowBackup="true" android:label="Aura" android:supportsRtl="true" android:theme="@android:style/Theme.Material.Light.NoActionBar">
 <activity android:name=".MainActivity" android:exported="true">
-<intent-filter>
-<action android:name="android.intent.action.MAIN" />
-<category android:name="android.intent.category.LAUNCHER" />
-</intent-filter>
+<intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
 </activity>
 <receiver android:name=".AuraWidgetReceiver" android:exported="true">
-<intent-filter>
-<action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-</intent-filter>
+<intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
 <meta-data android:name="android.appwidget.provider" android:resource="@xml/aura_widget_info" />
 </receiver>
 </application>
@@ -126,6 +93,23 @@ EOF
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
 android:minWidth="250dp" android:minHeight="110dp" android:updatePeriodMillis="1800000"
 android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen" />
+EOF
+​cat << 'EOF' > app/src/main/res/drawable/ic_aura_app.xml
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+android:width="108dp"
+android:height="108dp"
+android:viewportWidth="108"
+android:viewportHeight="108">
+<path
+android:fillColor="#E0F2FE"
+android:pathData="M0,0h108v108h-108z"/>
+<path
+android:fillColor="#FFFFFF"
+android:pathData="M34,66c-6.6,0 -12,-5.4 -12,-12 0,-6.1 4.6,-11.2 10.5,-11.9C35.2,35.6 41.8,31 49.5,31c9.7,0 17.5,7.8 17.5,17.5 0,0.6 0,1.2 -0.1,1.8 5.1,1.3 9.1,5.9 9.1,11.4 0,6.5 -5.3,11.8 -11.8,11.8H34z"/>
+<path
+android:fillColor="#A7F3D0"
+android:pathData="M73,30l2.4,5.2L80.6,37.6l-5.2,2.4L73,45.2l-2.4,-5.2 -5.2,-2.4 5.2,-2.4z"/>
+</vector>
 EOF
 ​- name: Build Debug APK
 run: gradle assembleDebug
