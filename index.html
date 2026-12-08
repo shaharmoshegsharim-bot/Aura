@@ -74,7 +74,7 @@
         <h1 id="header-title" class="text-2xl font-bold text-slate-800 tracking-tight mt-0.5 truncate">Today</h1>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <button onclick="openReminderModal()" title="Daily Reminder" class="w-9 h-9 rounded-2xl bg-white/90 hover:bg-indigo-50 border border-indigo-100 text-sm flex items-center justify-center shadow-sm transition active:scale-95">🔔</button>
+        <button onclick="openReminderModal()" title="Daily Reminders" class="w-9 h-9 rounded-2xl bg-white/90 hover:bg-indigo-50 border border-indigo-100 text-sm flex items-center justify-center shadow-sm transition active:scale-95">🔔</button>
         <button onclick="openWidgetModal()" class="px-2.5 py-2 rounded-2xl bg-white/90 hover:bg-sky-50 border border-sky-100 text-[11px] font-semibold text-slate-600 flex items-center gap-1 shadow-sm transition active:scale-95">
           <span>☁️</span><span>Widget</span>
         </button>
@@ -164,9 +164,10 @@
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">Rhythm & Flexibility</label>
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" id="freq-daily-btn" onclick="setNewHabitFreq('daily')" class="py-2.5 px-3 rounded-2xl text-xs font-semibold border border-sky-300 bg-sky-50 text-sky-700 transition">☀️ Every Day</button>
-              <button type="button" id="freq-weekly-btn" onclick="setNewHabitFreq('weekly')" class="py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition">🌊 Flexible Weekly</button>
+              <button type="button" id="freq-daily-btn" onclick="setNewHabitFreq('daily')" class="py-2.5 px-3 rounded-2xl text-xs font-semibold border-2 border-sky-400 bg-sky-100 text-sky-900 shadow-sm transition">☀️ Every Day</button>
+              <button type="button" id="freq-weekly-btn" onclick="setNewHabitFreq('weekly')" class="py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition">🌊 Flexible Weekly (1x/wk)</button>
             </div>
+            <p id="freq-helper-text" class="text-[11px] text-slate-500 mt-1.5">Expected every day.</p>
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Inspiring Mantra</label>
@@ -238,24 +239,30 @@
       </div>
     </div>
 
-    <!-- Daily Reminder Modal -->
+    <!-- Multi-Reminder Modal -->
     <div id="reminder-modal" class="hidden fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div class="bg-white/95 backdrop-blur-xl w-full rounded-[32px] p-6 shadow-cloud-lg border border-white pop-in space-y-4">
+      <div class="bg-white/95 backdrop-blur-xl w-full rounded-[32px] p-6 shadow-cloud-lg border border-white pop-in space-y-4 max-h-[88vh] overflow-y-auto">
         <div class="flex items-center justify-between">
-          <h3 class="font-bold text-base text-slate-800">🔔 Daily Mindful Reminder</h3>
+          <h3 class="font-bold text-base text-slate-800">🔔 Mindful Reminders</h3>
           <button onclick="closeModal('reminder-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm">✕</button>
         </div>
         <p class="text-xs text-slate-500 leading-relaxed">
-          Set a daily reminder time. You can also test a live notification right now to see it working.
+          Add as many daily reminders as you like (morning, afternoon, evening). Each one stays active without replacing the others.
         </p>
-        <div class="p-3.5 rounded-2xl bg-sky-50/80 border border-sky-100 flex items-center justify-between">
-          <span class="text-xs font-semibold text-slate-700">Daily Time</span>
-          <input id="reminder-time-input" type="time" value="20:00" class="bg-white rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 border border-sky-200 focus:outline-none" />
+
+        <!-- Add New Reminder Row -->
+        <div class="p-3.5 rounded-2xl bg-sky-50/80 border border-sky-100 space-y-2.5">
+          <div class="flex items-center gap-2">
+            <input id="new-reminder-time" type="time" value="09:00" class="bg-white rounded-xl px-3 py-2 text-xs font-bold text-slate-800 border border-sky-200 focus:outline-none shrink-0" />
+            <input id="new-reminder-label" type="text" dir="auto" placeholder="Label (e.g. Morning check-in)" class="flex-1 min-w-0 bg-white rounded-xl px-3 py-2 text-xs text-slate-700 border border-sky-200 focus:outline-none" />
+          </div>
+          <button onclick="addReminderItem()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition">+ Add Reminder ✨</button>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="testReminderNotificationNow()" class="py-3 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">Test Alert Now</button>
-          <button onclick="saveDailyReminder()" class="py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition">Save Reminder ✨</button>
-        </div>
+
+        <!-- Saved Reminders List -->
+        <div id="reminders-list" class="space-y-2"></div>
+
+        <button onclick="testReminderNotificationNow()" class="w-full py-2.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">Test Alert Now 🔔</button>
       </div>
     </div>
 
@@ -263,7 +270,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'aura_sanctuary_state_v6';
+    const STORAGE_KEY = 'aura_sanctuary_state_v7';
     const TODAY_ISO = new Date().toISOString().split('T')[0];
     const QUOTES = [
       "Small steps every day build the person you are becoming. ☁️",
@@ -298,13 +305,37 @@
     let selectedJournalGroup = 'all';
     let activeSeekHabitId = null;
     let activeSanctuaryHabitId = null;
+    let sanctuaryEditFreq = 'daily';
     let pendingDeleteVisionIndex = null;
     let menuNoteId = null;
     let editingNoteId = null;
     let newHabitFreq = 'daily';
     let reminderIntervalId = null;
-    let lastTriggeredReminderMinute = '';
+    let triggeredReminderKeys = {};
     let activeQuoteIndex = getDailyRotatingQuoteIndex();
+
+    function getWeekKey(isoDate) {
+      const d = new Date(isoDate + 'T12:00:00');
+      const startOfYear = new Date(d.getFullYear(), 0, 1);
+      const pastDays = Math.floor((d - startOfYear) / 86400000);
+      const weekNum = Math.ceil((pastDays + startOfYear.getDay() + 1) / 7);
+      return `${d.getFullYear()}-W${weekNum}`;
+    }
+
+    function getWeeklyMaxPercent(habitId, isoDate) {
+      const targetWeek = getWeekKey(isoDate);
+      let maxPct = 0;
+      Object.values(state.logs).forEach(log => {
+        if (log && log.habitId === habitId && getWeekKey(log.dateIso) === targetWeek) {
+          if ((log.percent || 0) > maxPct) maxPct = log.percent || 0;
+        }
+      });
+      return maxPct;
+    }
+
+    function isWeeklyHabitMetForWeek(habitId, isoDate) {
+      return getWeeklyMaxPercent(habitId, isoDate) > 0;
+    }
 
     function getDailyRotatingQuoteIndex() {
       const pool = state.customQuotes && state.customQuotes.length > 0 ? state.customQuotes : QUOTES;
@@ -337,7 +368,7 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('aura_sanctuary_state_v5') || localStorage.getItem('aura_sanctuary_state_v4') || localStorage.getItem('aura_sanctuary_state_v3');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('aura_sanctuary_state_v6') || localStorage.getItem('aura_sanctuary_state_v5') || localStorage.getItem('aura_sanctuary_state_v4') || localStorage.getItem('aura_sanctuary_state_v3');
         if (raw) {
           const parsed = JSON.parse(raw);
           parsed.habits = Array.isArray(parsed.habits) ? parsed.habits : [];
@@ -348,12 +379,19 @@
             habitId: n.habitId || 'general'
           }));
           parsed.customQuotes = Array.isArray(parsed.customQuotes) && parsed.customQuotes.length > 0 ? parsed.customQuotes : QUOTES.slice();
-          parsed.reminderTime = parsed.reminderTime || '20:00';
+          if (Array.isArray(parsed.reminders)) {
+            parsed.reminders = parsed.reminders;
+          } else {
+            const legacyTime = parsed.reminderTime || '20:00';
+            parsed.reminders = [{ id: 'rem_1', time: legacyTime, label: 'Evening check-in', enabled: true }];
+          }
           return parsed;
         }
       } catch (e) {}
       return {
-        reminderTime: '20:00',
+        reminders: [
+          { id: 'rem_1', time: '20:00', label: 'Evening check-in', enabled: true }
+        ],
         customQuotes: QUOTES.slice(),
         habits: [
           {
@@ -365,7 +403,7 @@
           {
             id: 'h2', icon: '🧺', title: 'Tidy My Room / לסדר את החדר', miniVersion: 'Put 3 items back in place',
             frequency: 'weekly', mantra: 'A serene room creates a serene mind.',
-            notes: 'Flexible weekly habit — anytime before Saturday evening.',
+            notes: 'Flexible weekly habit — once per week, any day.',
             images: ['https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=400&q=80']
           }
         ],
@@ -400,8 +438,70 @@
     }
 
     function openReminderModal() {
-      document.getElementById('reminder-time-input').value = state.reminderTime || '20:00';
+      renderRemindersList();
       document.getElementById('reminder-modal').classList.remove('hidden');
+    }
+
+    function renderRemindersList() {
+      const container = document.getElementById('reminders-list');
+      if (!container) return;
+      state.reminders = Array.isArray(state.reminders) ? state.reminders : [];
+      if (state.reminders.length === 0) {
+        container.innerHTML = `<div class="p-4 rounded-2xl bg-slate-50 text-center text-xs text-slate-400">No reminders set yet — add one above ✨</div>`;
+        return;
+      }
+      const sorted = state.reminders.slice().sort((a, b) => a.time.localeCompare(b.time));
+      container.innerHTML = sorted.map(rem => `
+        <div class="p-3 rounded-2xl border ${rem.enabled ? 'bg-white border-sky-100' : 'bg-slate-50/80 border-slate-100 opacity-65'} flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="px-2.5 py-1 rounded-xl bg-sky-100/80 text-sky-900 font-bold text-xs shrink-0">${rem.time}</span>
+            <span class="text-xs font-medium text-slate-700 truncate" dir="auto">${rem.label || 'Mindful check-in'}</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="toggleReminderItem('${rem.id}')" class="px-2.5 py-1 rounded-xl text-[11px] font-semibold ${rem.enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">
+              ${rem.enabled ? 'ON' : 'OFF'}
+            </button>
+            <button onclick="deleteReminderItem('${rem.id}')" class="w-7 h-7 rounded-xl bg-rose-50 text-rose-500 text-xs flex items-center justify-center">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function addReminderItem() {
+      const timeVal = document.getElementById('new-reminder-time')?.value || '09:00';
+      const labelVal = (document.getElementById('new-reminder-label')?.value || '').trim() || 'Mindful check-in';
+      state.reminders = Array.isArray(state.reminders) ? state.reminders : [];
+      state.reminders.push({
+        id: 'rem_' + Date.now(),
+        time: timeVal,
+        label: labelVal,
+        enabled: true
+      });
+      if (document.getElementById('new-reminder-label')) {
+        document.getElementById('new-reminder-label').value = '';
+      }
+      saveState();
+      renderRemindersList();
+      scheduleDailyReminderChecker();
+      if ('Notification' in window && Notification.permission === 'default') {
+        try { await Notification.requestPermission(); } catch (e) {}
+      }
+      showToast(`🔔 Added reminder at ${timeVal} (${state.reminders.length} total)`);
+    }
+
+    function toggleReminderItem(id) {
+      const rem = (state.reminders || []).find(r => r.id === id);
+      if (!rem) return;
+      rem.enabled = !rem.enabled;
+      saveState();
+      renderRemindersList();
+    }
+
+    function deleteReminderItem(id) {
+      state.reminders = (state.reminders || []).filter(r => r.id !== id);
+      saveState();
+      renderRemindersList();
+      showToast('🗑️ Reminder removed');
     }
 
     async function triggerReminderAlert(message) {
@@ -418,16 +518,6 @@
       }
     }
 
-    function saveDailyReminder() {
-      const timeVal = document.getElementById('reminder-time-input')?.value || '20:00';
-      state.reminderTime = timeVal;
-      lastTriggeredReminderMinute = '';
-      saveState();
-      scheduleDailyReminderChecker();
-      closeModal('reminder-modal');
-      triggerReminderAlert(`🔔 Daily reminder saved for ${timeVal}`);
-    }
-
     function testReminderNotificationNow() {
       triggerReminderAlert('🔔 Aura check-in: even your mini version keeps your streak alive!');
     }
@@ -435,16 +525,20 @@
     function scheduleDailyReminderChecker() {
       if (reminderIntervalId) clearInterval(reminderIntervalId);
       reminderIntervalId = setInterval(() => {
-        if (!state.reminderTime) return;
+        const list = Array.isArray(state.reminders) ? state.reminders : [];
+        if (list.length === 0) return;
         const now = new Date();
         const hh = String(now.getHours()).padStart(2, '0');
         const mm = String(now.getMinutes()).padStart(2, '0');
         const currentHM = `${hh}:${mm}`;
-        const stamp = `${TODAY_ISO}_${currentHM}`;
-        if (currentHM === state.reminderTime && lastTriggeredReminderMinute !== stamp) {
-          lastTriggeredReminderMinute = stamp;
-          triggerReminderAlert('🔔 Time for your gentle Aura habit check-in ☁️');
-        }
+        list.forEach(rem => {
+          if (!rem.enabled || rem.time !== currentHM) return;
+          const stamp = `${TODAY_ISO}_${rem.id}_${currentHM}`;
+          if (!triggeredReminderKeys[stamp]) {
+            triggeredReminderKeys[stamp] = true;
+            triggerReminderAlert(`🔔 ${rem.label || 'Aura check-in'} (${rem.time}) ☁️`);
+          }
+        });
       }, 20000);
     }
 
@@ -536,8 +630,20 @@
     }
 
     function calculateStreak(habitId) {
-      let streak = 0;
+      const habit = state.habits.find(h => h.id === habitId);
       const now = new Date();
+      if (habit && habit.frequency === 'weekly') {
+        let weekStreak = 0;
+        for (let w = 0; w < 52; w++) {
+          const d = new Date(now);
+          d.setDate(now.getDate() - w * 7);
+          const iso = d.toISOString().split('T')[0];
+          if (isWeeklyHabitMetForWeek(habitId, iso)) weekStreak++;
+          else if (w > 0) break;
+        }
+        return weekStreak;
+      }
+      let streak = 0;
       for (let i = 0; i < 365; i++) {
         const d = new Date(now);
         d.setDate(now.getDate() - i);
@@ -549,12 +655,21 @@
       return streak;
     }
 
+    function getHabitEffectiveScoreForDay(habit, isoDate) {
+      if (!habit) return 0;
+      if (habit.frequency === 'weekly') {
+        return getWeeklyMaxPercent(habit.id, isoDate);
+      }
+      return state.logs[`${habit.id}_${isoDate}`]?.percent || 0;
+    }
+
     function generateSmartInsights() {
       const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
       const dayTotals = [0, 0, 0, 0, 0, 0, 0];
       const dayMisses = [0, 0, 0, 0, 0, 0, 0];
       const dayCompletionSum = [0, 0, 0, 0, 0, 0, 0];
-      const dailyHabits = state.habits.filter(h => h.frequency === 'daily');
+      const dailyHabits = state.habits.filter(h => h.frequency !== 'weekly');
+      const weeklyHabits = state.habits.filter(h => h.frequency === 'weekly');
       const now = new Date();
 
       let totalTrackedSlots = 0;
@@ -571,14 +686,13 @@
         let dayCount = 0;
 
         state.habits.forEach(h => {
-          const log = state.logs[`${h.id}_${iso}`];
-          const pct = log ? (log.percent || 0) : 0;
+          const pct = getHabitEffectiveScoreForDay(h, iso);
           daySum += pct;
           dayCount++;
           totalTrackedSlots++;
           totalCompletionScore += pct;
 
-          if (h.frequency === 'daily' && i > 0) {
+          if (h.frequency !== 'weekly' && i > 0) {
             dayTotals[dow]++;
             if (pct === 0) dayMisses[dow]++;
           }
@@ -614,22 +728,35 @@
       const missPct = Math.round(Math.max(0, highestMissRate) * 100);
       const topHabit = state.habits
         .map(h => {
+          if (h.frequency === 'weekly') {
+            const weeksMet = [0, 7, 14, 21].filter(offset => {
+              const wd = new Date(now);
+              wd.setDate(now.getDate() - offset);
+              return isWeeklyHabitMetForWeek(h.id, wd.toISOString().split('T')[0]);
+            }).length;
+            return { habit: h, avg: Math.round((weeksMet / 4) * 100), label: `${weeksMet}/4 wks` };
+          }
           const scores = Object.values(state.logs)
             .filter(l => l.habitId === h.id)
             .map(l => l.percent || 0);
           const avg = scores.length > 0 ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
-          return { habit: h, avg };
+          return { habit: h, avg, label: `${avg}% avg` };
         })
         .sort((a, b) => b.avg - a.avg)[0];
+
+      const weeklyMetNow = weeklyHabits.filter(h => isWeeklyHabitMetForWeek(h.id, TODAY_ISO)).length;
+      const weeklyNote = weeklyHabits.length > 0
+        ? ` Weekly habits are counted once per week (currently <b>${weeklyMetNow}/${weeklyHabits.length}</b> met this week — non-completed days aren't counted as misses).`
+        : '';
 
       return {
         avgConsistencyPct,
         activeDaysCount,
         bestDayName: dayNames[bestDow],
-        topHabitText: topHabit ? `${topHabit.habit.icon} ${topHabit.habit.title} (${topHabit.avg}% avg)` : 'No habits yet',
-        summaryText: missPct > 15
-          ? `Over the last 30 days, your average flow is <b>${avgConsistencyPct}%</b> across <b>${activeDaysCount} active days</b>. Your strongest day is <b>${dayNames[bestDow]}</b>, while <b>${dayNames[worstDow]}s</b> have a <b>${missPct}%</b> skip rate — lean on your Mini Version then! 🌿`
-          : `Over the last 30 days, your average flow is <b>${avgConsistencyPct}%</b> across <b>${activeDaysCount} active days</b>, with <b>${dayNames[bestDow]}</b> shining brightest! ✨`
+        topHabitText: topHabit ? `${topHabit.habit.icon} ${topHabit.habit.title} (${topHabit.label})` : 'No habits yet',
+        summaryText: missPct > 15 && dailyHabits.length > 0
+          ? `Over the last 30 days, your average flow is <b>${avgConsistencyPct}%</b> across <b>${activeDaysCount} active days</b>. Your strongest day is <b>${dayNames[bestDow]}</b>, while <b>${dayNames[worstDow]}s</b> have a <b>${missPct}%</b> daily skip rate — lean on your Mini Version then! 🌿${weeklyNote}`
+          : `Over the last 30 days, your average flow is <b>${avgConsistencyPct}%</b> across <b>${activeDaysCount} active days</b>, with <b>${dayNames[bestDow]}</b> shining brightest! ✨${weeklyNote}`
       };
     }
 
@@ -654,7 +781,7 @@
     function renderTodayTab() {
       const main = document.getElementById('main-view');
       const totalHabits = state.habits.length;
-      const sumPct = state.habits.reduce((acc, h) => acc + (state.logs[`${h.id}_${TODAY_ISO}`]?.percent || 0), 0);
+      const sumPct = state.habits.reduce((acc, h) => acc + getHabitEffectiveScoreForDay(h, TODAY_ISO), 0);
       const dailyProgress = totalHabits > 0 ? Math.round(sumPct / totalHabits) : 0;
       const activeQuote = getAdaptiveQuote(dailyProgress);
       const bestStreak = state.habits.reduce((max, h) => Math.max(max, calculateStreak(h.id)), 0);
@@ -662,11 +789,18 @@
       const offset = circumference - (dailyProgress / 100) * circumference;
 
       const cardsHtml = state.habits.map(h => {
-        const log = state.logs[`${h.id}_${TODAY_ISO}`];
-        const pct = log ? log.percent : 0;
-        const isDone = pct > 0;
+        const directLog = state.logs[`${h.id}_${TODAY_ISO}`];
+        const pct = directLog ? directLog.percent : 0;
+        const isWeekly = h.frequency === 'weekly';
+        const weeklyDone = isWeekly && isWeeklyHabitMetForWeek(h.id, TODAY_ISO);
+        const isDone = isWeekly ? weeklyDone : (pct > 0);
+        const displayPct = isWeekly ? (pct > 0 ? pct : getWeeklyMaxPercent(h.id, TODAY_ISO)) : pct;
         const streak = calculateStreak(h.id);
-        const bgStyle = isDone ? `background-color: ${getColorForPercent(pct)};` : 'background-color: rgba(255,255,255,0.9);';
+        const bgStyle = isDone ? `background-color: ${getColorForPercent(displayPct || 100)};` : 'background-color: rgba(255,255,255,0.9);';
+        const statusText = isWeekly
+          ? (weeklyDone ? `1x/wk Met (${displayPct || 100}%)` : 'Flexible: 1x per week')
+          : (isDone ? `Completed (${pct}%)` : 'Tap to complete • Hold for %');
+
         return `
           <div onpointerdown="startPointerHold('${h.id}', event)"
                onpointerup="endPointerHold('${h.id}')"
@@ -679,11 +813,11 @@
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-1.5 min-w-0">
                 <h3 class="font-bold text-slate-800 text-[15px] truncate ${isDone ? 'line-through decoration-slate-500/60' : ''}" dir="auto">${h.title}</h3>
-                ${h.frequency === 'weekly' ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-sky-600 shrink-0">Weekly 🌊</span>' : ''}
+                ${isWeekly ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-sky-600 shrink-0">1x/wk 🌊</span>' : ''}
               </div>
               <p class="text-xs text-slate-600 truncate mt-0.5" dir="auto">✨ Mini: ${h.miniVersion}</p>
               <div class="flex items-center gap-2 mt-1.5 text-[11px] font-semibold text-slate-700 flex-wrap">
-                <span>🔥 ${streak}d streak</span><span>•</span><span>${isDone ? `Completed (${pct}%)` : 'Tap to complete • Hold for %'}</span>
+                <span>🔥 ${streak}${isWeekly ? 'w' : 'd'} streak</span><span>•</span><span>${statusText}</span>
               </div>
             </div>
             <button onpointerdown="event.stopPropagation()" onclick="event.stopPropagation(); openSanctuary('${h.id}')"
@@ -702,7 +836,7 @@
               </div>
               <p class="text-[14px] font-semibold text-slate-700 leading-relaxed">"${activeQuote}"</p>
               <div class="flex items-center gap-2 mt-3 text-[11px] font-semibold text-slate-500 flex-wrap">
-                <span class="px-2.5 py-1 rounded-xl bg-amber-50/90 text-amber-700">🔥 Best Streak: ${bestStreak}d</span>
+                <span class="px-2.5 py-1 rounded-xl bg-amber-50/90 text-amber-700">🔥 Best Streak: ${bestStreak}</span>
               </div>
             </div>
             <div class="relative w-16 h-16 flex items-center justify-center shrink-0 float-cloud">
@@ -782,10 +916,30 @@
       saveState(); closeModal('seek-modal'); renderCurrentTab();
     }
 
+    function setSanctuaryFreq(freq) {
+      sanctuaryEditFreq = freq;
+      const dailyBtn = document.getElementById('sanc-freq-daily');
+      const weeklyBtn = document.getElementById('sanc-freq-weekly');
+      const helper = document.getElementById('sanc-freq-helper');
+      if (!dailyBtn || !weeklyBtn) return;
+
+      if (freq === 'daily') {
+        dailyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border-2 border-sky-400 bg-sky-100 text-sky-900 shadow-sm transition';
+        weeklyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition';
+        if (helper) helper.textContent = 'Expected every day.';
+      } else {
+        weeklyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border-2 border-indigo-400 bg-indigo-100 text-indigo-900 shadow-sm transition';
+        dailyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition';
+        if (helper) helper.textContent = 'Expected once per week (any day) — won’t count as a daily miss.';
+      }
+    }
+
     function openSanctuary(habitId) {
       const h = state.habits.find(item => item.id === habitId);
       if (!h) return;
       activeSanctuaryHabitId = habitId;
+      sanctuaryEditFreq = h.frequency === 'weekly' ? 'weekly' : 'daily';
+
       const imagesHtml = (h.images || []).map((src, idx) => `
         <div onpointerdown="startVisionImageHold(${idx}, event)"
              onpointerup="cancelVisionImageHold()"
@@ -802,6 +956,14 @@
           <div class="flex-1 min-w-0">
             <input id="sanc-title" type="text" dir="auto" value="${h.title}" class="w-full font-bold text-lg text-slate-800 bg-white rounded-xl px-3 py-1.5 border border-slate-200" />
           </div>
+        </div>
+        <div class="p-4 rounded-3xl bg-white border border-slate-100 shadow-sm space-y-2">
+          <label class="block text-[11px] font-bold text-slate-600">🌊 Rhythm & Frequency</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="sanc-freq-daily" onclick="setSanctuaryFreq('daily')" class="py-2.5 px-3 rounded-2xl text-xs font-semibold transition">☀️ Every Day</button>
+            <button type="button" id="sanc-freq-weekly" onclick="setSanctuaryFreq('weekly')" class="py-2.5 px-3 rounded-2xl text-xs font-semibold transition">🌊 Flexible Weekly (1x/wk)</button>
+          </div>
+          <p id="sanc-freq-helper" class="text-[11px] text-slate-500"></p>
         </div>
         <div class="p-4 rounded-3xl bg-gradient-to-r from-indigo-50 to-sky-50 border border-white shadow-sm">
           <label class="block text-[11px] font-bold text-indigo-500 mb-1">✨ Mini Version</label>
@@ -829,6 +991,7 @@
         </div>
         <button onclick="saveSanctuaryChanges()" class="w-full py-3.5 rounded-2xl bg-slate-800 text-white font-semibold text-sm shadow-md">Save Habit World ✨</button>
       `;
+      setSanctuaryFreq(sanctuaryEditFreq);
       document.getElementById('sanctuary-modal').classList.remove('hidden');
     }
 
@@ -890,7 +1053,9 @@
       habit.title = document.getElementById('sanc-title').value.trim() || habit.title;
       habit.miniVersion = document.getElementById('sanc-mini').value.trim() || habit.miniVersion;
       habit.notes = document.getElementById('sanc-notes').value.trim();
+      habit.frequency = sanctuaryEditFreq;
       saveState(); closeModal('sanctuary-modal'); renderCurrentTab();
+      showToast('🪐 Habit World updated!');
     }
 
     function deleteCurrentSanctuaryHabit() {
@@ -902,9 +1067,12 @@
     function setInsightsFilter(habitId) { selectedInsightsHabitId = habitId; renderInsightsTab(); }
 
     function getDayAverageOrHabitPercent(isoDate) {
-      if (selectedInsightsHabitId !== 'all') return state.logs[`${selectedInsightsHabitId}_${isoDate}`]?.percent || 0;
+      if (selectedInsightsHabitId !== 'all') {
+        const h = state.habits.find(item => item.id === selectedInsightsHabitId);
+        return h ? getHabitEffectiveScoreForDay(h, isoDate) : 0;
+      }
       if (state.habits.length === 0) return 0;
-      return Math.round(state.habits.reduce((acc, h) => acc + (state.logs[`${h.id}_${isoDate}`]?.percent || 0), 0) / state.habits.length);
+      return Math.round(state.habits.reduce((acc, h) => acc + getHabitEffectiveScoreForDay(h, isoDate), 0) / state.habits.length);
     }
 
     function renderInsightsTab() {
@@ -928,9 +1096,11 @@
         const iso = d.toISOString().split('T')[0];
         const pct = getDayAverageOrHabitPercent(iso);
         const isToday = iso === TODAY_ISO;
+        const selectedHabitObj = selectedInsightsHabitId !== 'all' ? state.habits.find(x => x.id === selectedInsightsHabitId) : null;
+        const weeklyMetBadge = selectedHabitObj && selectedHabitObj.frequency === 'weekly' && isWeeklyHabitMetForWeek(selectedHabitObj.id, iso);
         monthGridHtml += `
           <div title="${iso}: ${pct}%" style="background-color: ${getColorForPercent(pct)};"
-               class="aspect-square rounded-xl flex items-center justify-center text-[11px] font-bold text-slate-800 ${isToday ? 'ring-2 ring-sky-500' : ''}">
+               class="aspect-square rounded-xl flex items-center justify-center text-[11px] font-bold text-slate-800 ${isToday ? 'ring-2 ring-sky-500' : ''} ${weeklyMetBadge ? 'ring-1 ring-emerald-500/70' : ''}">
             ${day}
           </div>
         `;
@@ -944,7 +1114,7 @@
       }
       const filterPills = [
         `<button onclick="setInsightsFilter('all')" class="px-3.5 py-1.5 rounded-2xl text-xs font-semibold shrink-0 ${selectedInsightsHabitId === 'all' ? 'bg-slate-800 text-white' : 'bg-white/80 text-slate-600'}">✨ All</button>`,
-        ...state.habits.map(h => `<button onclick="setInsightsFilter('${h.id}')" class="px-3.5 py-1.5 rounded-2xl text-xs font-semibold shrink-0 ${selectedInsightsHabitId === h.id ? 'bg-slate-800 text-white' : 'bg-white/80 text-slate-600'}">${h.icon} ${h.title}</button>`)
+        ...state.habits.map(h => `<button onclick="setInsightsFilter('${h.id}')" class="px-3.5 py-1.5 rounded-2xl text-xs font-semibold shrink-0 ${selectedInsightsHabitId === h.id ? 'bg-slate-800 text-white' : 'bg-white/80 text-slate-600'}">${h.icon} ${h.title} ${h.frequency === 'weekly' ? '(1x/wk)' : ''}</button>`)
       ].join('');
 
       main.innerHTML = `
@@ -1115,8 +1285,34 @@
       showToast('🗑️ Note deleted');
     }
 
-    function openAddHabitModal() { document.getElementById('add-habit-modal').classList.remove('hidden'); }
-    function setNewHabitFreq(freq) { newHabitFreq = freq; }
+    function syncFreqToggleUI() {
+      const dailyBtn = document.getElementById('freq-daily-btn');
+      const weeklyBtn = document.getElementById('freq-weekly-btn');
+      const helper = document.getElementById('freq-helper-text');
+      if (!dailyBtn || !weeklyBtn) return;
+
+      if (newHabitFreq === 'daily') {
+        dailyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border-2 border-sky-400 bg-sky-100 text-sky-900 shadow-sm transition';
+        weeklyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition';
+        if (helper) helper.textContent = 'Expected every day.';
+      } else {
+        weeklyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border-2 border-indigo-400 bg-indigo-100 text-indigo-900 shadow-sm transition';
+        dailyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition';
+        if (helper) helper.textContent = 'Expected once per week (any day) — won’t count as a daily miss.';
+      }
+    }
+
+    function openAddHabitModal() {
+      newHabitFreq = 'daily';
+      syncFreqToggleUI();
+      document.getElementById('add-habit-modal').classList.remove('hidden');
+    }
+
+    function setNewHabitFreq(freq) {
+      newHabitFreq = freq;
+      syncFreqToggleUI();
+    }
+
     function createNewHabit() {
       const icon = document.getElementById('new-habit-icon').value.trim() || '🌿';
       const title = document.getElementById('new-habit-name').value.trim();
@@ -1128,14 +1324,14 @@
     }
 
     function openWidgetModal() {
-      const completed = state.habits.filter(h => (state.logs[`${h.id}_${TODAY_ISO}`]?.percent || 0) > 0).length;
+      const completed = state.habits.filter(h => getHabitEffectiveScoreForDay(h, TODAY_ISO) > 0).length;
       const pct = Math.round((completed / Math.max(state.habits.length, 1)) * 100);
       const itemsHtml = state.habits.map(h => {
-        const cur = state.logs[`${h.id}_${TODAY_ISO}`]?.percent || 0;
+        const cur = getHabitEffectiveScoreForDay(h, TODAY_ISO);
         return `<div onclick="toggleQuickHabit('${h.id}'); openWidgetModal();" style="background-color: ${cur > 0 ? getColorForPercent(cur) : '#FFFFFF'}" class="px-3.5 py-2.5 rounded-2xl flex items-center justify-between cursor-pointer border border-slate-100"><span class="text-xs font-semibold text-slate-800 truncate">${h.icon} ${h.title}</span><span class="text-xs font-bold shrink-0">${cur > 0 ? cur + '%' : '○'}</span></div>`;
       }).join('');
       const miniChipsHtml = state.habits.slice(0, 4).map(h => {
-        const cur = state.logs[`${h.id}_${TODAY_ISO}`]?.percent || 0;
+        const cur = getHabitEffectiveScoreForDay(h, TODAY_ISO);
         const bg = cur > 0 ? getColorForPercent(cur) : '#FFFFFF';
         return `<button onclick="toggleQuickHabit('${h.id}'); openWidgetModal();" style="background-color: ${bg}" class="px-2.5 py-2 rounded-xl border border-slate-100 text-xs font-semibold text-slate-800 flex items-center gap-1.5 truncate">${h.icon}<span>${cur > 0 ? '✓' : '○'}</span></button>`;
       }).join('');
