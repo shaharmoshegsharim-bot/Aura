@@ -271,7 +271,15 @@
 
   <script>
     const STORAGE_KEY = 'aura_sanctuary_state_v7';
-    const TODAY_ISO = new Date().toISOString().split('T')[0];
+    function getTodayIso() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    const TODAY_ISO = getTodayIso();
+
     const QUOTES = [
       "Small steps every day build the person you are becoming. ☁️",
       "Consistency is gentleness, not perfection. 🌿",
@@ -314,12 +322,15 @@
     let triggeredReminderKeys = {};
     let activeQuoteIndex = getDailyRotatingQuoteIndex();
 
+    // Sunday-to-Saturday week key (identifies every week by its Sunday start date)
     function getWeekKey(isoDate) {
       const d = new Date(isoDate + 'T12:00:00');
-      const startOfYear = new Date(d.getFullYear(), 0, 1);
-      const pastDays = Math.floor((d - startOfYear) / 86400000);
-      const weekNum = Math.ceil((pastDays + startOfYear.getDay() + 1) / 7);
-      return `${d.getFullYear()}-W${weekNum}`;
+      const sunday = new Date(d);
+      sunday.setDate(d.getDate() - d.getDay()); // getDay(): 0 = Sunday, 6 = Saturday
+      const y = sunday.getFullYear();
+      const m = String(sunday.getMonth() + 1).padStart(2, '0');
+      const day = String(sunday.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
     }
 
     function getWeeklyMaxPercent(habitId, isoDate) {
@@ -403,7 +414,7 @@
           {
             id: 'h2', icon: '🧺', title: 'Tidy My Room / לסדר את החדר', miniVersion: 'Put 3 items back in place',
             frequency: 'weekly', mantra: 'A serene room creates a serene mind.',
-            notes: 'Flexible weekly habit — once per week, any day.',
+            notes: 'Flexible weekly habit — once per week (Sun–Sat), any day.',
             images: ['https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=400&q=80']
           }
         ],
@@ -430,12 +441,62 @@
             id: h.id,
             icon: h.icon,
             title: h.title,
-            percent: state.logs[`${h.id}_${TODAY_ISO}`]?.percent || 0
+            percent: getHabitEffectiveScoreForDay(h, TODAY_ISO)
           }));
           window.AndroidBridge.syncWidget(JSON.stringify(payload));
         }
       } catch (e) {}
     }
+
+    window.syncFromNativeWidget = function() {
+      try {
+        if (!window.AndroidBridge) return;
+        let changed = false;
+
+        if (typeof window.AndroidBridge.consumeWidgetToggles === 'function') {
+          const rawJson = window.AndroidBridge.consumeWidgetToggles();
+          if (rawJson && rawJson !== '[]') {
+            const changes = JSON.parse(rawJson);
+            if (Array.isArray(changes)) {
+              changes.forEach(item => {
+                if (item && item.id) {
+                  const targetDate = item.dateIso || TODAY_ISO;
+                  const key = `${item.id}_${targetDate}`;
+                  const pct = parseInt(item.percent, 10) || 0;
+                  state.logs[key] = {
+                    habitId: item.id,
+                    dateIso: targetDate,
+                    percent: pct,
+                    note: state.logs[key]?.note || ''
+                  };
+                  changed = true;
+                }
+              });
+            }
+          }
+        } else if (typeof window.AndroidBridge.consumeWidgetToggle === 'function') {
+          const action = window.AndroidBridge.consumeWidgetToggle();
+          if (action && action.includes(':')) {
+            const [habitId, pctStr] = action.split(':');
+            const pct = parseInt(pctStr, 10) || 0;
+            const key = `${habitId}_${TODAY_ISO}`;
+            state.logs[key] = { habitId, dateIso: TODAY_ISO, percent: pct, note: state.logs[key]?.note || '' };
+            changed = true;
+          }
+        }
+
+        if (changed) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          renderCurrentTab();
+          saveState();
+        }
+      } catch (e) {}
+    };
+
+    window.addEventListener('focus', window.syncFromNativeWidget);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) window.syncFromNativeWidget();
+    });
 
     function openReminderModal() {
       renderRemindersList();
@@ -541,24 +602,6 @@
         });
       }, 20000);
     }
-
-    function checkNativeWidgetToggle() {
-      try {
-        if (window.AndroidBridge && typeof window.AndroidBridge.consumeWidgetToggle === 'function') {
-          const action = window.AndroidBridge.consumeWidgetToggle();
-          if (action && action.includes(':')) {
-            const [habitId, pctStr] = action.split(':');
-            const pct = parseInt(pctStr, 10) || 0;
-            const key = `${habitId}_${TODAY_ISO}`;
-            state.logs[key] = { habitId, dateIso: TODAY_ISO, percent: pct, note: state.logs[key]?.note || '' };
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-            renderCurrentTab();
-          }
-        }
-      } catch (e) {}
-    }
-    window.addEventListener('focus', checkNativeWidgetToggle);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNativeWidgetToggle(); });
 
     function openPinterestForHabit(query) {
       try {
@@ -746,7 +789,7 @@
 
       const weeklyMetNow = weeklyHabits.filter(h => isWeeklyHabitMetForWeek(h.id, TODAY_ISO)).length;
       const weeklyNote = weeklyHabits.length > 0
-        ? ` Weekly habits are counted once per week (currently <b>${weeklyMetNow}/${weeklyHabits.length}</b> met this week — non-completed days aren't counted as misses).`
+        ? ` Weekly habits run Sun–Sat and are counted once per week (currently <b>${weeklyMetNow}/${weeklyHabits.length}</b> met this week — other days aren't counted as misses).`
         : '';
 
       return {
@@ -798,7 +841,7 @@
         const streak = calculateStreak(h.id);
         const bgStyle = isDone ? `background-color: ${getColorForPercent(displayPct || 100)};` : 'background-color: rgba(255,255,255,0.9);';
         const statusText = isWeekly
-          ? (weeklyDone ? `1x/wk Met (${displayPct || 100}%)` : 'Flexible: 1x per week')
+          ? (weeklyDone ? `1x/wk Met (${displayPct || 100}%)` : 'Flexible: 1x (Sun–Sat)')
           : (isDone ? `Completed (${pct}%)` : 'Tap to complete • Hold for %');
 
         return `
@@ -813,7 +856,7 @@
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-1.5 min-w-0">
                 <h3 class="font-bold text-slate-800 text-[15px] truncate ${isDone ? 'line-through decoration-slate-500/60' : ''}" dir="auto">${h.title}</h3>
-                ${isWeekly ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-sky-600 shrink-0">1x/wk 🌊</span>' : ''}
+                ${isWeekly ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-sky-600 shrink-0">Sun–Sat 🌊</span>' : ''}
               </div>
               <p class="text-xs text-slate-600 truncate mt-0.5" dir="auto">✨ Mini: ${h.miniVersion}</p>
               <div class="flex items-center gap-2 mt-1.5 text-[11px] font-semibold text-slate-700 flex-wrap">
@@ -930,7 +973,7 @@
       } else {
         weeklyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border-2 border-indigo-400 bg-indigo-100 text-indigo-900 shadow-sm transition';
         dailyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition';
-        if (helper) helper.textContent = 'Expected once per week (any day) — won’t count as a daily miss.';
+        if (helper) helper.textContent = 'Expected once per week (Sun–Sat) — won’t count as a daily miss.';
       }
     }
 
@@ -961,7 +1004,7 @@
           <label class="block text-[11px] font-bold text-slate-600">🌊 Rhythm & Frequency</label>
           <div class="grid grid-cols-2 gap-2">
             <button type="button" id="sanc-freq-daily" onclick="setSanctuaryFreq('daily')" class="py-2.5 px-3 rounded-2xl text-xs font-semibold transition">☀️ Every Day</button>
-            <button type="button" id="sanc-freq-weekly" onclick="setSanctuaryFreq('weekly')" class="py-2.5 px-3 rounded-2xl text-xs font-semibold transition">🌊 Flexible Weekly (1x/wk)</button>
+            <button type="button" id="sanc-freq-weekly" onclick="setSanctuaryFreq('weekly')" class="py-2.5 px-3 rounded-2xl text-xs font-semibold transition">🌊 Flexible Weekly (Sun–Sat)</button>
           </div>
           <p id="sanc-freq-helper" class="text-[11px] text-slate-500"></p>
         </div>
@@ -1114,7 +1157,7 @@
       }
       const filterPills = [
         `<button onclick="setInsightsFilter('all')" class="px-3.5 py-1.5 rounded-2xl text-xs font-semibold shrink-0 ${selectedInsightsHabitId === 'all' ? 'bg-slate-800 text-white' : 'bg-white/80 text-slate-600'}">✨ All</button>`,
-        ...state.habits.map(h => `<button onclick="setInsightsFilter('${h.id}')" class="px-3.5 py-1.5 rounded-2xl text-xs font-semibold shrink-0 ${selectedInsightsHabitId === h.id ? 'bg-slate-800 text-white' : 'bg-white/80 text-slate-600'}">${h.icon} ${h.title} ${h.frequency === 'weekly' ? '(1x/wk)' : ''}</button>`)
+        ...state.habits.map(h => `<button onclick="setInsightsFilter('${h.id}')" class="px-3.5 py-1.5 rounded-2xl text-xs font-semibold shrink-0 ${selectedInsightsHabitId === h.id ? 'bg-slate-800 text-white' : 'bg-white/80 text-slate-600'}">${h.icon} ${h.title} ${h.frequency === 'weekly' ? '(Sun–Sat)' : ''}</button>`)
       ].join('');
 
       main.innerHTML = `
@@ -1129,7 +1172,7 @@
         <div class="p-5 rounded-[30px] glass shadow-cloud space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="text-xs font-bold text-slate-800">🗓️ ${monthLabel}</h3>
-            <span class="text-[10px] text-slate-400">Days 1–${daysInMonth}</span>
+            <span class="text-[10px] text-slate-400">Sun–Sat • Days 1–${daysInMonth}</span>
           </div>
           <div class="grid grid-cols-7 gap-1.5">${monthGridHtml}</div>
         </div>
@@ -1298,7 +1341,7 @@
       } else {
         weeklyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border-2 border-indigo-400 bg-indigo-100 text-indigo-900 shadow-sm transition';
         dailyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition';
-        if (helper) helper.textContent = 'Expected once per week (any day) — won’t count as a daily miss.';
+        if (helper) helper.textContent = 'Expected once per week (Sun–Sat) — won’t count as a daily miss.';
       }
     }
 
@@ -1356,6 +1399,7 @@
     function initAuraSafe() {
       try {
         scheduleDailyReminderChecker();
+        window.syncFromNativeWidget();
         renderTodayTab();
         saveState();
       } catch (err) {
