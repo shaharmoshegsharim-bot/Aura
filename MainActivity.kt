@@ -30,7 +30,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationCompat
@@ -48,7 +47,15 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
 import androidx.glance.background
-import androidx.glance.layout.*
+import androidx.glance.layout.Alignment as GlanceAlignment
+import androidx.glance.layout.Box as GlanceBox
+import androidx.glance.layout.Column as GlanceColumn
+import androidx.glance.layout.Row as GlanceRow
+import androidx.glance.layout.Spacer as GlanceSpacer
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
+import androidx.glance.layout.padding
 import androidx.glance.text.Text as GlanceText
 import androidx.glance.text.TextStyle as GlanceTextStyle
 import androidx.glance.unit.ColorProvider
@@ -72,22 +79,18 @@ object AuraColors {
     val InkPrimary = Color(0xFF1E293B)
     val InkMuted = Color(0xFF64748B)
 
-    fun colorForCompletion(percent: Int): Color {
-        return when {
-            percent >= 100 -> MintPastel
-            percent >= 50  -> SkyPastel
-            percent > 0    -> LavenderPastel
-            else           -> MistGray
-        }
+    fun colorForCompletion(percent: Int): Color = when {
+        percent >= 100 -> MintPastel
+        percent >= 50  -> SkyPastel
+        percent > 0    -> LavenderPastel
+        else           -> MistGray
     }
 
-    fun statusLabelForCompletion(percent: Int): String {
-        return when {
-            percent >= 100 -> "Full Bloom — 100% Complete 🌿"
-            percent >= 50  -> "Partial Flow — Streak Protected ☁️"
-            percent > 0    -> "Mini Habit — Promise Kept ✨"
-            else           -> "Rest Day — No Guilt 🤍"
-        }
+    fun statusLabelForCompletion(percent: Int): String = when {
+        percent >= 100 -> "Full Bloom — 100% Complete 🌿"
+        percent >= 50  -> "Partial Flow — Streak Protected ☁️"
+        percent > 0    -> "Mini Habit — Promise Kept ✨"
+        else           -> "Rest Day — No Guilt 🤍"
     }
 }
 
@@ -117,25 +120,18 @@ data class HabitLogEntity(
 interface HabitDao {
     @Query("SELECT * FROM habits ORDER BY id ASC")
     fun getAllHabitsFlow(): Flow<List<HabitEntity>>
-
     @Query("SELECT * FROM habits")
     suspend fun getAllHabitsOnce(): List<HabitEntity>
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertHabit(habit: HabitEntity)
-
     @Update
     suspend fun updateHabit(habit: HabitEntity)
-
     @Delete
     suspend fun deleteHabit(habit: HabitEntity)
-
     @Query("SELECT * FROM habit_logs WHERE dateIso = :dateIso")
     suspend fun getLogsForDateOnce(dateIso: String): List<HabitLogEntity>
-
     @Query("SELECT * FROM habit_logs")
     fun getAllLogsFlow(): Flow<List<HabitLogEntity>>
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertLog(log: HabitLogEntity)
 }
@@ -151,11 +147,10 @@ abstract class AuraDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
     companion object {
         @Volatile private var INSTANCE: AuraDatabase? = null
-        fun getInstance(context: Context): AuraDatabase {
-            return INSTANCE ?: synchronized(this) {
+        fun getInstance(context: Context): AuraDatabase =
+            INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(context.applicationContext, AuraDatabase::class.java, "aura_sanctuary_db").build().also { INSTANCE = it }
             }
-        }
     }
 }
 
@@ -171,28 +166,28 @@ class AuraHomeWidget : GlanceAppWidget() {
         val progressPercent = (completedCount * 100) / totalCount
 
         provideContent {
-            Column(
+            GlanceColumn(
                 modifier = GlanceModifier.fillMaxSize().background(ColorProvider(Color(0xFFF4F9FD))).cornerRadius(24.dp).padding(14.dp)
             ) {
-                Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                GlanceRow(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = GlanceAlignment.CenterVertically) {
                     GlanceText(text = "☁️ Aura Today", style = GlanceTextStyle(color = ColorProvider(AuraColors.InkPrimary), fontSize = 15.sp, fontWeight = androidx.glance.text.FontWeight.Bold))
-                    Spacer(modifier = GlanceModifier.defaultWeight())
-                    Box(modifier = GlanceModifier.background(ColorProvider(AuraColors.MintPastel)).cornerRadius(12.dp).padding(horizontal = 8.dp, vertical = 3.dp)) {
+                    GlanceSpacer(modifier = GlanceModifier.defaultWeight())
+                    GlanceBox(modifier = GlanceModifier.background(ColorProvider(AuraColors.MintPastel)).cornerRadius(12.dp).padding(horizontal = 8.dp, vertical = 3.dp)) {
                         GlanceText(text = "$progressPercent% ✨", style = GlanceTextStyle(color = ColorProvider(AuraColors.InkPrimary), fontSize = 12.sp))
                     }
                 }
-                Spacer(modifier = GlanceModifier.height(10.dp))
+                GlanceSpacer(modifier = GlanceModifier.height(10.dp))
                 habits.take(3).forEach { habit ->
                     val currentPct = todayLogs[habit.id]?.completionPercent ?: 0
                     val isDone = currentPct > 0
                     val chipBg = if (isDone) AuraColors.colorForCompletion(currentPct) else Color.White
-                    Row(
+                    GlanceRow(
                         modifier = GlanceModifier.fillMaxWidth().padding(vertical = 3.dp).background(ColorProvider(chipBg)).cornerRadius(14.dp).padding(horizontal = 10.dp, vertical = 7.dp)
                             .clickable(actionRunCallback<ToggleHabitWidgetAction>(actionParametersOf(HabitIdKey to habit.id))),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = GlanceAlignment.CenterVertically
                     ) {
                         GlanceText(text = "${habit.icon}  ${habit.title}", style = GlanceTextStyle(color = ColorProvider(AuraColors.InkPrimary), fontSize = 13.sp), maxLines = 1)
-                        Spacer(modifier = GlanceModifier.defaultWeight())
+                        GlanceSpacer(modifier = GlanceModifier.defaultWeight())
                         GlanceText(text = if (isDone) "$currentPct%" else "○", style = GlanceTextStyle(color = ColorProvider(AuraColors.InkMuted), fontSize = 12.sp))
                     }
                 }
@@ -493,3 +488,4 @@ fun AuraAppRoot() {
         }
     }
 }
+ 
