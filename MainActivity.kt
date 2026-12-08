@@ -8,21 +8,16 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
-import android.util.TypedValue
-import android.view.Gravity
+import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.LinearLayout
 import android.widget.RemoteViews
-import android.widget.RemoteViewsService
-import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import org.json.JSONArray
@@ -37,7 +32,7 @@ data class WidgetHabitItem(
 )
 
 object AuraSyncStore {
-    private const val PREFS = "aura_widget_sync_v2"
+    private const val PREFS = "aura_widget_sync_v3"
 
     private val MOTIVATIONAL_QUOTES = listOf(
         "Small steps every day build who you are becoming ✨",
@@ -48,8 +43,10 @@ object AuraSyncStore {
     )
 
     fun saveFromApp(ctx: Context, json: String) {
-        val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        prefs.edit().putString("habits_json", json).apply()
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putString("habits_json", json)
+            .apply()
     }
 
     fun loadHabits(ctx: Context): List<WidgetHabitItem> {
@@ -83,13 +80,11 @@ object AuraSyncStore {
             if (o.getString("id") == habitId) {
                 val next = if (o.optInt("percent", 0) > 0) 0 else 100
                 o.put("percent", next)
-
-                val changeObj = JSONObject().apply {
+                pendingArr.put(JSONObject().apply {
                     put("id", habitId)
                     put("percent", next)
                     put("dateIso", LocalDate.now().toString())
-                }
-                pendingArr.put(changeObj)
+                })
             }
         }
         prefs.edit()
@@ -167,7 +162,6 @@ class AuraWidgetReceiver : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_quote_text, "✨ $quote")
             views.setTextViewText(R.id.widget_percent_badge, "$pct%")
 
-            // לחיצה על המשפט מחליפה משפט השראה
             val quoteIntent = Intent(context, AuraWidgetReceiver::class.java).apply {
                 action = ACTION_NEXT_QUOTE
             }
@@ -177,7 +171,6 @@ class AuraWidgetReceiver : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.widget_quote_row, quotePending)
 
-            // לחיצה על כפתור הענן פותחת את האפליקציה
             val openAppIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
@@ -187,33 +180,40 @@ class AuraWidgetReceiver : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.widget_cloud_btn, openAppPending)
 
-            // מילוי הדינמי של כפתורי ההרגלים בתוך ה-HorizontalScrollView לגלילה חלקה לצד
-            views.removeAllViews(R.id.widget_habits_container)
-            habits.forEachIndexed { index, habit ->
-                val itemView = RemoteViews(context.packageName, R.layout.aura_widget_habit_pill)
-                val isDone = habit.percent > 0
-                val shortTitle = habit.title.split("/").first().trim().take(11)
-                val label = if (isDone) "${habit.icon} $shortTitle ✓" else "${habit.icon} $shortTitle"
+            // הצגת עד 25 כפתורי הרגלים בתוך HorizontalScrollView לגלילה חלקה ובטוחה לצד
+            for (i in 0 until 25) {
+                val pillId = context.resources.getIdentifier("habit_pill_$i", "id", context.packageName)
+                if (pillId == 0) continue
 
-                itemView.setTextViewText(R.id.pill_text, label)
-                val bgRes = when {
-                    habit.percent >= 100 -> R.drawable.bg_pill_mint
-                    habit.percent >= 50 -> R.drawable.bg_pill_sky
-                    habit.percent > 0 -> R.drawable.bg_pill_lavender
-                    else -> R.drawable.bg_pill_mist
-                }
-                itemView.setInt(R.id.pill_root, "setBackgroundResource", bgRes)
+                if (i < habits.size) {
+                    val habit = habits[i]
+                    val isDone = habit.percent > 0
+                    val shortTitle = habit.title.split("/").first().trim().take(11)
+                    val label = if (isDone) "${habit.icon} $shortTitle ✓" else "${habit.icon} $shortTitle"
 
-                val toggleIntent = Intent(context, AuraWidgetReceiver::class.java).apply {
-                    action = ACTION_TOGGLE_HABIT
-                    putExtra(EXTRA_HABIT_ID, habit.id)
+                    val bgRes = when {
+                        habit.percent >= 100 -> R.drawable.bg_pill_mint
+                        habit.percent >= 50 -> R.drawable.bg_pill_sky
+                        habit.percent > 0 -> R.drawable.bg_pill_lavender
+                        else -> R.drawable.bg_pill_mist
+                    }
+
+                    views.setViewVisibility(pillId, View.VISIBLE)
+                    views.setTextViewText(pillId, label)
+                    views.setInt(pillId, "setBackgroundResource", bgRes)
+
+                    val toggleIntent = Intent(context, AuraWidgetReceiver::class.java).apply {
+                        action = ACTION_TOGGLE_HABIT
+                        putExtra(EXTRA_HABIT_ID, habit.id)
+                    }
+                    val togglePending = PendingIntent.getBroadcast(
+                        context, 300 + i, toggleIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    views.setOnClickPendingIntent(pillId, togglePending)
+                } else {
+                    views.setViewVisibility(pillId, View.GONE)
                 }
-                val togglePending = PendingIntent.getBroadcast(
-                    context, 200 + index, toggleIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-                itemView.setOnClickPendingIntent(R.id.pill_root, togglePending)
-                views.addView(R.id.widget_habits_container, itemView)
             }
 
             manager.updateAppWidget(widgetId, views)
@@ -290,3 +290,4 @@ class MainActivity : ComponentActivity() {
         webView.evaluateJavascript("if(window.syncFromNativeWidget){window.syncFromNativeWidget();}", null)
     }
 }
+ 
