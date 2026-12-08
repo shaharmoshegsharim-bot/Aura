@@ -34,7 +34,7 @@ data class WidgetHabitItem(
 )
 
 object AuraSyncStore {
-    private const val PREFS = "aura_widget_sync_v5"
+    private const val PREFS = "aura_widget_sync_v6"
 
     private val MOTIVATIONAL_QUOTES = listOf(
         "Small steps every day build who you are becoming",
@@ -128,6 +128,18 @@ object AuraSyncStore {
         val next = (prefs.getInt("quote_offset", 0) + 1) % MOTIVATIONAL_QUOTES.size
         prefs.edit().putInt("quote_offset", next).apply()
     }
+
+    fun pageOffset(ctx: Context): Int {
+        return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("page_offset", 0)
+    }
+
+    fun nextPage(ctx: Context, totalItems: Int) {
+        if (totalItems <= 4) return
+        val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val cur = prefs.getInt("page_offset", 0)
+        val next = if (cur + 4 >= totalItems) 0 else cur + 4
+        prefs.edit().putInt("page_offset", next).apply()
+    }
 }
 
 class AuraWidgetReceiver : AppWidgetProvider() {
@@ -150,12 +162,18 @@ class AuraWidgetReceiver : AppWidgetProvider() {
                 AuraSyncStore.nextQuote(context)
                 refreshAllWidgets(context)
             }
+            ACTION_NEXT_PAGE -> {
+                val total = AuraSyncStore.loadHabits(context).size
+                AuraSyncStore.nextPage(context, total)
+                refreshAllWidgets(context)
+            }
         }
     }
 
     companion object {
         const val ACTION_TOGGLE_HABIT = "com.aura.mindfulhabits.ACTION_TOGGLE_HABIT"
         const val ACTION_NEXT_QUOTE = "com.aura.mindfulhabits.ACTION_NEXT_QUOTE"
+        const val ACTION_NEXT_PAGE = "com.aura.mindfulhabits.ACTION_NEXT_PAGE"
         const val EXTRA_HABIT_ID = "extra_habit_id"
 
         fun refreshAllWidgets(context: Context) {
@@ -171,10 +189,13 @@ class AuraWidgetReceiver : AppWidgetProvider() {
 
         fun updateWidget(context: Context, manager: AppWidgetManager, widgetId: Int) {
             try {
-                val habits = AuraSyncStore.loadHabits(context)
-                val completed = habits.count { it.percent > 0 }
-                val pct = if (habits.isEmpty()) 0 else (completed * 100) / habits.size
+                val allHabits = AuraSyncStore.loadHabits(context)
+                val completed = allHabits.count { it.percent > 0 }
+                val pct = if (allHabits.isEmpty()) 0 else (completed * 100) / allHabits.size
                 val quote = AuraSyncStore.dailyQuote(context)
+
+                val safeOffset = if (allHabits.isEmpty()) 0 else AuraSyncStore.pageOffset(context).coerceIn(0, (allHabits.size - 1).coerceAtLeast(0))
+                val visibleHabits = if (allHabits.isEmpty()) emptyList() else allHabits.drop(safeOffset).take(4)
 
                 val views = RemoteViews(context.packageName, R.layout.aura_widget_layout)
                 views.setTextViewText(R.id.widget_quote_text, quote)
@@ -184,7 +205,7 @@ class AuraWidgetReceiver : AppWidgetProvider() {
                 quoteIntent.action = ACTION_NEXT_QUOTE
                 val quotePending = PendingIntent.getBroadcast(
                     context,
-                    101,
+                    1001,
                     quoteIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
@@ -194,20 +215,20 @@ class AuraWidgetReceiver : AppWidgetProvider() {
                 openAppIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 val openAppPending = PendingIntent.getActivity(
                     context,
-                    102,
+                    1002,
                     openAppIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
                 views.setOnClickPendingIntent(R.id.widget_cloud_btn, openAppPending)
 
-                for (i in 0 until 25) {
-                    val pillId = context.resources.getIdentifier("habit_pill_$i", "id", context.packageName)
+                for (slot in 0 until 4) {
+                    val pillId = context.resources.getIdentifier("habit_pill_$slot", "id", context.packageName)
                     if (pillId == 0) continue
 
-                    if (i < habits.size) {
-                        val habit = habits[i]
+                    if (slot < visibleHabits.size) {
+                        val habit = visibleHabits[slot]
                         val isDone = habit.percent > 0
-                        val shortTitle = habit.title.split("/").first().trim().take(10)
+                        val shortTitle = habit.title.split("/").first().trim().take(8)
                         val label = if (isDone) "${habit.icon} $shortTitle ✓" else "${habit.icon} $shortTitle"
 
                         views.setViewVisibility(pillId, View.VISIBLE)
@@ -216,16 +237,33 @@ class AuraWidgetReceiver : AppWidgetProvider() {
                         val toggleIntent = Intent(context, AuraWidgetReceiver::class.java)
                         toggleIntent.action = ACTION_TOGGLE_HABIT
                         toggleIntent.putExtra(EXTRA_HABIT_ID, habit.id)
-                        toggleIntent.data = Uri.parse("aura://habit/$i/${habit.id.hashCode()}")
                         val togglePending = PendingIntent.getBroadcast(
                             context,
-                            300 + i,
+                            2000 + slot,
                             toggleIntent,
                             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                         )
                         views.setOnClickPendingIntent(pillId, togglePending)
                     } else {
                         views.setViewVisibility(pillId, View.GONE)
+                    }
+                }
+
+                val nextBtnId = context.resources.getIdentifier("widget_next_btn", "id", context.packageName)
+                if (nextBtnId != 0) {
+                    if (allHabits.size > 4) {
+                        views.setViewVisibility(nextBtnId, View.VISIBLE)
+                        val nextIntent = Intent(context, AuraWidgetReceiver::class.java)
+                        nextIntent.action = ACTION_NEXT_PAGE
+                        val nextPending = PendingIntent.getBroadcast(
+                            context,
+                            1003,
+                            nextIntent,
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                        )
+                        views.setOnClickPendingIntent(nextBtnId, nextPending)
+                    } else {
+                        views.setViewVisibility(nextBtnId, View.GONE)
                     }
                 }
 
