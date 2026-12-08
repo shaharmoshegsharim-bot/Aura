@@ -24,13 +24,20 @@ html
     }
   </script>
   <style>
-    body {
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      overflow-x: hidden;
       background: radial-gradient(circle at 12% 12%, #E0F2FE 0%, transparent 45%),
                   radial-gradient(circle at 88% 18%, #EDE9FE 0%, transparent 45%),
                   radial-gradient(circle at 50% 88%, #ECFDF5 0%, transparent 50%),
                   #F6F9FC;
       color: #1E293B;
-      min-height: 100vh;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
@@ -45,7 +52,7 @@ html
       box-shadow: 0 4px 12px rgba(56, 189, 248, 0.35); margin-top: -7px; cursor: pointer;
     }
     .glass {
-      background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(18px);
+      background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, 0.94);
     }
     .lined-paper {
@@ -59,17 +66,17 @@ html
     .pop-in { animation: popIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
   </style>
 </head>
-<body class="flex justify-center items-start sm:py-6 px-0 sm:px-4">
-  <div id="app-shell" class="w-full max-w-md min-h-screen sm:min-h-[850px] sm:max-h-[890px] sm:rounded-[40px] glass shadow-cloud-lg flex flex-col relative overflow-hidden border border-white">
-    <header class="px-6 pt-6 pb-3 flex items-center justify-between z-10">
-      <div>
+<body>
+  <div id="app-shell" class="w-full min-h-screen flex flex-col relative overflow-x-hidden">
+    <header class="px-5 pt-6 pb-3 flex items-center justify-between z-10 w-full">
+      <div class="min-w-0">
         <div class="flex items-center gap-2">
-          <span class="text-[11px] font-bold uppercase tracking-widest text-sky-500">Aura Sanctuary</span>
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-sky-500 truncate">Aura Sanctuary</span>
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
         </div>
-        <h1 id="header-title" class="text-2xl font-bold text-slate-800 tracking-tight mt-0.5">Today</h1>
+        <h1 id="header-title" class="text-2xl font-bold text-slate-800 tracking-tight mt-0.5 truncate">Today</h1>
       </div>
-      <div class="flex items-center gap-1.5">
+      <div class="flex items-center gap-1.5 shrink-0">
         <button onclick="openWidgetModal()" class="px-2.5 py-2 rounded-2xl bg-white/90 hover:bg-sky-50 border border-sky-100 text-[11px] font-semibold text-slate-600 flex items-center gap-1 shadow-sm transition active:scale-95">
           <span>☁️</span><span>Widget</span>
         </button>
@@ -77,9 +84,9 @@ html
       </div>
     </header>
 
-    <main id="main-view" class="flex-1 overflow-y-auto px-5 pb-28 space-y-5"></main>
+    <main id="main-view" class="flex-1 overflow-y-auto px-4 pb-28 space-y-5 w-full"></main>
 
-    <nav class="absolute bottom-4 left-4 right-4 glass rounded-3xl px-3 py-2.5 shadow-cloud flex items-center justify-around z-20 border border-white/90">
+    <nav class="fixed bottom-4 left-4 right-4 glass rounded-3xl px-3 py-2.5 shadow-cloud flex items-center justify-around z-20 border border-white/90">
       <button onclick="switchTab('today')" data-tab="today" class="nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl transition text-sky-600 bg-sky-50/90 font-semibold">
         <span class="text-lg">☁️</span><span class="text-[11px]">Today</span>
       </button>
@@ -91,17 +98,17 @@ html
       </button>
     </nav>
 
-    <div id="seek-modal" class="hidden fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
-      <div class="bg-white/95 backdrop-blur-xl w-full max-w-sm rounded-[32px] p-6 shadow-cloud-lg border border-white pop-in">
+    <div id="seek-modal" class="hidden fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-50 flex items-end justify-center p-4">
+      <div class="bg-white/95 backdrop-blur-xl w-full rounded-[32px] p-6 shadow-cloud-lg border border-white pop-in">
         <div class="flex items-center justify-between mb-3">
-          <div class="flex items-center gap-2.5">
-            <span id="seek-habit-icon" class="text-2xl bg-sky-50 w-11 h-11 rounded-2xl flex items-center justify-center">🧘‍♀️</span>
-            <div>
-              <h3 id="seek-habit-name" class="font-bold text-slate-800 text-base" dir="auto">Workout</h3>
-              <p id="seek-habit-mini" class="text-xs text-slate-500" dir="auto">Mini: 1 push-up</p>
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span id="seek-habit-icon" class="text-2xl bg-sky-50 w-11 h-11 rounded-2xl flex items-center justify-center shrink-0">🧘‍♀️</span>
+            <div class="min-w-0">
+              <h3 id="seek-habit-name" class="font-bold text-slate-800 text-base truncate" dir="auto">Workout</h3>
+              <p id="seek-habit-mini" class="text-xs text-slate-500 truncate" dir="auto">Mini: 1 push-up</p>
             </div>
           </div>
-          <button onclick="closeModal('seek-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm">✕</button>
+          <button onclick="closeModal('seek-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm shrink-0">✕</button>
         </div>
         <div class="my-5 text-center p-4 rounded-3xl transition-colors duration-300" id="seek-preview-box" style="background-color: #BAE6FD;">
           <div class="text-3xl font-bold text-slate-800" id="seek-percent-label">50%</div>
@@ -121,30 +128,30 @@ html
       </div>
     </div>
 
-    <div id="sanctuary-modal" class="hidden fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-50 flex items-center justify-center p-0 sm:p-4">
-      <div class="bg-[#F8FAFC] w-full max-w-md h-full sm:h-[830px] sm:rounded-[38px] flex flex-col overflow-hidden shadow-cloud-lg border border-white pop-in">
-        <div class="px-6 pt-6 pb-4 bg-white/85 backdrop-blur-md border-b border-slate-100 flex items-center justify-between">
+    <div id="sanctuary-modal" class="hidden fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-50 flex items-center justify-center">
+      <div class="bg-[#F8FAFC] w-full h-full flex flex-col overflow-hidden pop-in">
+        <div class="px-5 pt-6 pb-4 bg-white/85 backdrop-blur-md border-b border-slate-100 flex items-center justify-between">
           <button onclick="closeModal('sanctuary-modal')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold hover:bg-slate-200 transition">← Back</button>
           <span class="text-xs font-bold uppercase tracking-wider text-indigo-400">💕 Habit World</span>
           <button onclick="deleteCurrentSanctuaryHabit()" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-500 text-xs font-semibold hover:bg-rose-100 transition">Delete</button>
         </div>
-        <div id="sanctuary-content" class="flex-1 overflow-y-auto p-6 space-y-6"></div>
+        <div id="sanctuary-content" class="flex-1 overflow-y-auto p-5 space-y-6"></div>
       </div>
     </div>
 
-    <div id="add-habit-modal" class="hidden fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
-      <div class="bg-white/95 backdrop-blur-xl w-full max-w-sm rounded-[32px] p-6 shadow-cloud-lg border border-white pop-in max-h-[90vh] overflow-y-auto">
+    <div id="add-habit-modal" class="hidden fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-50 flex items-end justify-center p-4">
+      <div class="bg-white/95 backdrop-blur-xl w-full rounded-[32px] p-6 shadow-cloud-lg border border-white pop-in max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between mb-4">
           <h3 class="font-bold text-lg text-slate-800">New Mindful Habit</h3>
           <button onclick="closeModal('add-habit-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm">✕</button>
         </div>
         <div class="space-y-4">
           <div class="flex gap-3">
-            <div class="w-16">
+            <div class="w-16 shrink-0">
               <label class="block text-[11px] font-semibold text-slate-500 mb-1">Icon</label>
               <input id="new-habit-icon" type="text" value="🌿" maxlength="2" class="w-full text-center text-2xl py-2 rounded-2xl bg-sky-50/70 border border-sky-100 focus:outline-none">
             </div>
-            <div class="flex-1">
+            <div class="flex-1 min-w-0">
               <label class="block text-[11px] font-semibold text-slate-500 mb-1">Habit Name (EN / עברית)</label>
               <input id="new-habit-name" type="text" dir="auto" placeholder="לדוגמה: אימון / Read 20 pages" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-sky-300">
             </div>
@@ -170,7 +177,7 @@ html
     </div>
 
     <div id="widget-modal" class="hidden fixed inset-0 bg-slate-900/30 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div class="bg-white/95 backdrop-blur-xl w-full max-w-sm rounded-[34px] p-6 shadow-cloud-lg border border-white pop-in">
+      <div class="bg-white/95 backdrop-blur-xl w-full rounded-[34px] p-6 shadow-cloud-lg border border-white pop-in">
         <div class="flex items-center justify-between mb-3">
           <div>
             <h3 class="font-bold text-slate-800 text-base">☁️ Quick Home Widget</h3>
@@ -374,19 +381,19 @@ html
         const log = state.logs[`${h.id}_${TODAY_ISO}`];
         const pct = log ? log.percent : 0;
         const streak = calculateStreak(h.id);
-        const bgStyle = pct > 0 ? `background-color: ${getColorForPercent(pct)}99;` : 'background-color: rgba(255,255,255,0.85);';
+        const bgStyle = pct > 0 ? `background-color: ${getColorForPercent(pct)}99;` : 'background-color: rgba(255,255,255,0.88);';
         return `
           <div onmousedown="startHold('${h.id}')" onmouseup="endHold('${h.id}')" onmouseleave="cancelHold()"
                ontouchstart="startHold('${h.id}')" ontouchend="endHold('${h.id}')"
-               style="${bgStyle}" class="p-4 rounded-[28px] border border-white shadow-cloud transition-all duration-300 flex items-center gap-3.5 cursor-pointer active:scale-[0.99]">
+               style="${bgStyle}" class="p-4 rounded-[28px] border border-white shadow-cloud transition-all duration-300 flex items-center gap-3 cursor-pointer active:scale-[0.99] w-full">
             <div class="w-12 h-12 rounded-2xl bg-white/95 flex items-center justify-center text-2xl shadow-sm shrink-0">${h.icon}</div>
             <div class="flex-1 min-w-0">
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
                 <h3 class="font-bold text-slate-800 text-[15px] truncate" dir="auto">${h.title}</h3>
                 ${h.frequency === 'weekly' ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-sky-600 shrink-0">Weekly 🌊</span>' : ''}
               </div>
               <p class="text-xs text-slate-500 truncate mt-0.5" dir="auto">✨ Mini: ${h.miniVersion}</p>
-              <div class="flex items-center gap-2 mt-1.5 text-[11px] font-semibold text-slate-600">
+              <div class="flex items-center gap-2 mt-1.5 text-[11px] font-semibold text-slate-600 flex-wrap">
                 <span>🔥 ${streak}d streak</span><span>•</span><span>${pct > 0 ? `${pct}% done` : 'Tap or Hold'}</span>
               </div>
             </div>
@@ -397,11 +404,11 @@ html
       }).join('');
 
       main.innerHTML = `
-        <div class="p-5 rounded-[32px] bg-gradient-to-br from-white/95 via-sky-50/90 to-indigo-50/90 border border-white shadow-cloud">
-          <div class="flex items-center justify-between gap-4">
-            <div class="flex-1">
+        <div class="p-5 rounded-[32px] bg-gradient-to-br from-white/95 via-sky-50/90 to-indigo-50/90 border border-white shadow-cloud w-full">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex-1 min-w-0">
               <p class="text-[14px] font-semibold text-slate-700 leading-relaxed">"${randomQuote}"</p>
-              <div class="flex items-center gap-2 mt-3 text-[11px] font-semibold text-slate-500">
+              <div class="flex items-center gap-2 mt-3 text-[11px] font-semibold text-slate-500 flex-wrap">
                 <span class="px-2.5 py-1 rounded-xl bg-amber-50/90 text-amber-700">🔥 Best Streak: ${bestStreak}d</span>
               </div>
             </div>
@@ -415,7 +422,7 @@ html
             </div>
           </div>
         </div>
-        <div class="space-y-3.5">${cardsHtml}</div>
+        <div class="space-y-3.5 w-full">${cardsHtml}</div>
       `;
     }
 
@@ -473,8 +480,8 @@ html
 
       document.getElementById('sanctuary-content').innerHTML = `
         <div class="flex items-center gap-3.5">
-          <div class="w-16 h-16 rounded-3xl bg-white shadow-cloud flex items-center justify-center text-3xl">${h.icon}</div>
-          <div class="flex-1">
+          <div class="w-16 h-16 rounded-3xl bg-white shadow-cloud flex items-center justify-center text-3xl shrink-0">${h.icon}</div>
+          <div class="flex-1 min-w-0">
             <input id="sanc-title" type="text" dir="auto" value="${h.title}" class="w-full font-bold text-lg text-slate-800 bg-white rounded-xl px-3 py-1.5 border border-slate-200" />
           </div>
         </div>
@@ -483,7 +490,7 @@ html
           <input id="sanc-mini" type="text" dir="auto" value="${h.miniVersion}" class="w-full text-sm font-semibold text-slate-700 bg-white/80 rounded-xl px-3 py-2 border border-indigo-100" />
         </div>
         <div class="space-y-3">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
             <h4 class="text-xs font-bold text-slate-700">🖼️ Vision Board</h4>
             <div class="flex items-center gap-1.5">
               <button onclick="openPinterestForHabit('${h.title.replace(/'/g, "")}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-700 text-[11px] font-semibold">📌 Pinterest</button>
@@ -493,7 +500,7 @@ html
             </div>
           </div>
           <div class="flex items-center gap-2">
-            <input id="sanc-pinterest-url" type="url" placeholder="🔗 Paste image link..." class="flex-1 text-xs bg-white rounded-xl px-3 py-2 border border-sky-100" />
+            <input id="sanc-pinterest-url" type="url" placeholder="🔗 Paste image link..." class="flex-1 min-w-0 text-xs bg-white rounded-xl px-3 py-2 border border-sky-100" />
             <button onclick="addPinterestImage()" class="px-3 py-2 rounded-xl bg-rose-100 text-rose-800 text-[11px] font-semibold shrink-0">+ Pin</button>
           </div>
           <div class="grid grid-cols-3 gap-2.5">${imagesHtml}</div>
@@ -655,7 +662,7 @@ html
       const pct = Math.round((completed / Math.max(state.habits.length, 1)) * 100);
       const itemsHtml = state.habits.map(h => {
         const cur = state.logs[`${h.id}_${TODAY_ISO}`]?.percent || 0;
-        return `<div onclick="toggleQuickHabit('${h.id}'); openWidgetModal();" style="background-color: ${cur > 0 ? getColorForPercent(cur) : '#FFFFFF'}" class="px-3.5 py-2.5 rounded-2xl flex items-center justify-between cursor-pointer border border-slate-100"><span class="text-xs font-semibold text-slate-800">${h.icon} ${h.title}</span><span class="text-xs font-bold">${cur > 0 ? cur + '%' : '○'}</span></div>`;
+        return `<div onclick="toggleQuickHabit('${h.id}'); openWidgetModal();" style="background-color: ${cur > 0 ? getColorForPercent(cur) : '#FFFFFF'}" class="px-3.5 py-2.5 rounded-2xl flex items-center justify-between cursor-pointer border border-slate-100"><span class="text-xs font-semibold text-slate-800 truncate">${h.icon} ${h.title}</span><span class="text-xs font-bold shrink-0">${cur > 0 ? cur + '%' : '○'}</span></div>`;
       }).join('');
       document.getElementById('widget-preview-body').innerHTML = `<div class="p-4 rounded-[28px] bg-sky-50 border border-white space-y-2"><div class="flex justify-between text-xs font-bold"><span>☁️ Aura Today</span><span>${pct}% ✨</span></div>${itemsHtml}</div>`;
       document.getElementById('widget-modal').classList.remove('hidden');
