@@ -1,4 +1,5 @@
 name: Build Aura Android APK Automatically
+
 on:
   push:
     branches: [ "main", "master" ]
@@ -25,7 +26,7 @@ jobs:
 
       - name: Generate Project Files
         run: |
-          mkdir -p app/src/main/java/com/aura/mindfulhabits app/src/main/res/xml app/src/main/res/drawable app/src/main/assets
+          mkdir -p app/src/main/java/com/aura/mindfulhabits app/src/main/res/xml app/src/main/res/drawable app/src/main/res/layout app/src/main/assets
           cp MainActivity.kt app/src/main/java/com/aura/mindfulhabits/MainActivity.kt
           cp index.html app/src/main/assets/index.html
 
@@ -43,7 +44,6 @@ jobs:
           plugins {
             id("com.android.application") version "8.5.2" apply false
             id("org.jetbrains.kotlin.android") version "2.0.20" apply false
-            id("org.jetbrains.kotlin.plugin.compose") version "2.0.20" apply false
           }
           EOF
 
@@ -57,7 +57,6 @@ jobs:
           plugins {
             id("com.android.application")
             id("org.jetbrains.kotlin.android")
-            id("org.jetbrains.kotlin.plugin.compose")
           }
           android {
             namespace = "com.aura.mindfulhabits"
@@ -71,14 +70,10 @@ jobs:
             }
             compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
             kotlinOptions { jvmTarget = "17" }
-            buildFeatures { compose = true }
           }
           dependencies {
             implementation("androidx.core:core-ktx:1.13.1")
-            implementation("androidx.compose.ui:ui:1.7.5")
-            implementation("androidx.activity:activity-compose:1.9.3")
-            implementation("androidx.glance:glance-appwidget:1.1.1")
-            implementation("androidx.glance:glance-material3:1.1.1")
+            implementation("androidx.activity:activity-ktx:1.9.3")
           }
           EOF
 
@@ -98,7 +93,11 @@ jobs:
                 <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
               </activity>
               <receiver android:name=".AuraWidgetReceiver" android:label="Aura 4x1 Bar" android:exported="true">
-                <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+                <intent-filter>
+                  <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                  <action android:name="com.aura.mindfulhabits.ACTION_TOGGLE_HABIT" />
+                  <action android:name="com.aura.mindfulhabits.ACTION_NEXT_QUOTE" />
+                </intent-filter>
                 <meta-data android:name="android.appwidget.provider" android:resource="@xml/aura_widget_info" />
               </receiver>
             </application>
@@ -117,6 +116,169 @@ jobs:
             android:widgetCategory="home_screen" />
           EOF
 
+          # רקעים מעודנים ורגועים לווידג'ט (Cloud Mist Palette)
+          cat << 'EOF' > app/src/main/res/drawable/bg_widget_shell.xml
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+            <gradient
+              android:startColor="#F5F9FC"
+              android:centerColor="#F4F6FB"
+              android:endColor="#F3FAF7"
+              android:angle="135" />
+            <corners android:radius="22dp" />
+            <stroke android:width="1dp" android:color="#E6EEF5" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/bg_cloud_btn.xml
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+            <solid android:color="#E3F2FA" />
+            <corners android:radius="13dp" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/bg_badge_soft.xml
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+            <solid android:color="#E3F6EE" />
+            <corners android:radius="10dp" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/bg_pill_mist.xml
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+            <solid android:color="#FFFFFF" />
+            <corners android:radius="13dp" />
+            <stroke android:width="1dp" android:color="#EBF1F6" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/bg_pill_mint.xml
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+            <solid android:color="#DCF5EA" />
+            <corners android:radius="13dp" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/bg_pill_sky.xml
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+            <solid android:color="#DFEFFA" />
+            <corners android:radius="13dp" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/bg_pill_lavender.xml
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+            <solid android:color="#ECE8FA" />
+            <corners android:radius="13dp" />
+          </shape>
+          EOF
+
+          # פריסת הווידג'ט 4x1 עם HorizontalScrollView לגלילה אמיתית לצד
+          cat << 'EOF' > app/src/main/res/layout/aura_widget_layout.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:gravity="center_vertical"
+            android:background="@drawable/bg_widget_shell"
+            android:paddingLeft="11dp"
+            android:paddingRight="11dp"
+            android:paddingTop="7dp"
+            android:paddingBottom="7dp">
+
+            <LinearLayout
+              android:id="@+id/widget_quote_row"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:orientation="horizontal"
+              android:gravity="center_vertical">
+
+              <TextView
+                android:id="@+id/widget_quote_text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="✨ Small steps every day"
+                android:textColor="#475569"
+                android:textSize="11sp" />
+
+              <TextView
+                android:id="@+id/widget_percent_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="6dp"
+                android:background="@drawable/bg_badge_soft"
+                android:paddingLeft="7dp"
+                android:paddingRight="7dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp"
+                android:text="0%"
+                android:textColor="#1E293B"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+              android:layout_width="match_parent"
+              android:layout_height="36dp"
+              android:layout_marginTop="5dp"
+              android:orientation="horizontal"
+              android:gravity="center_vertical">
+
+              <TextView
+                android:id="@+id/widget_cloud_btn"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_cloud_btn"
+                android:gravity="center"
+                android:text="☁️"
+                android:textSize="16sp" />
+
+              <HorizontalScrollView
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginLeft="5dp"
+                android:scrollbars="none"
+                android:overScrollMode="never">
+
+                <LinearLayout
+                  android:id="@+id/widget_habits_container"
+                  android:layout_width="wrap_content"
+                  android:layout_height="match_parent"
+                  android:orientation="horizontal"
+                  android:gravity="center_vertical" />
+              </HorizontalScrollView>
+            </LinearLayout>
+          </LinearLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/aura_widget_habit_pill.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+            android:id="@+id/pill_root"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginRight="5dp"
+            android:background="@drawable/bg_pill_mist"
+            android:gravity="center_vertical"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp">
+
+            <TextView
+              android:id="@+id/pill_text"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:maxLines="1"
+              android:text="🌿 Habit"
+              android:textColor="#334155"
+              android:textSize="11sp" />
+          </LinearLayout>
+          EOF
+
+          # אייקון אפליקציה מינימליסטי ורגוע עם שכבות גווני ערפל רכים
           cat << 'EOF' > app/src/main/res/drawable/ic_aura_app.xml
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
             android:width="108dp"
@@ -124,20 +286,17 @@ jobs:
             android:viewportWidth="108"
             android:viewportHeight="108">
             <path
-              android:fillColor="#DDD6FE"
+              android:fillColor="#EEF5FA"
               android:pathData="M0,0h108v108h-108z"/>
             <path
-              android:fillColor="#BAE6FD"
-              android:pathData="M0,58C26,44 74,44 108,62V108H0Z"/>
+              android:fillColor="#E3EFF8"
+              android:pathData="M0,62C30,50 76,52 108,66V108H0Z"/>
             <path
-              android:fillColor="#FBCFE8"
-              android:pathData="M54,28c7.5,0 13.8,5.1 15.6,12 4.8,1.1 8.4,5.4 8.4,10.5 0,5.9 -4.8,10.7 -10.7,10.7H37.5c-5.2,0 -9.5,-4.3 -9.5,-9.5 0,-4.8 3.6,-8.8 8.3,-9.4C38.6,34.4 45.6,28 54,28z"/>
+              android:fillColor="#E7F6F0"
+              android:pathData="M0,78C38,68 72,72 108,82V108H0Z"/>
             <path
-              android:fillColor="#FEF3C7"
-              android:pathData="M34,67c-5.8,0 -10.5,-4.7 -10.5,-10.5 0,-5.3 4,-9.8 9.2,-10.4C35,40.4 40.8,36.4 47.5,36.4c8.5,0 15.4,6.9 15.4,15.4 0,0.5 0,1.1 -0.1,1.6 4.5,1.1 8,5.2 8,10 0,5.7 -4.6,10.3 -10.3,10.3H34z"/>
-            <path
-              android:fillColor="#A7F3D0"
-              android:pathData="M75,27l2.5,5.5L83,35l-5.5,2.5L75,43l-2.5,-5.5L67,35l5.5,-2.5z"/>
+              android:fillColor="#F9FCFF"
+              android:pathData="M41,62c-5.5,0 -10,-4.5 -10,-10 0,-5.1 3.8,-9.3 8.8,-9.9C42,36.6 47.4,32.8 53.8,32.8c8.1,0 14.6,6.5 14.6,14.6 0,0.5 0,1 -0.1,1.5 4.3,1.1 7.6,4.9 7.6,9.5 0,5.4 -4.4,9.8 -9.8,9.8H41z"/>
           </vector>
           EOF
 
