@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#E0F2FE" />
+  <title>Aura — Mindful Habit Sanctuary</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+          },
+          boxShadow: {
+            'cloud': '0 10px 30px -10px rgba(148, 179, 206, 0.28)',
+            'cloud-lg': '0 20px 45px -15px rgba(148, 179, 206, 0.38)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background: radial-gradient(circle at 12% 12%, #E0F2FE 0%, transparent 45%),
+                  radial-gradient(circle at 88% 18%, #EDE9FE 0%, transparent 45%),
+                  radial-gradient(circle at 50% 88%, #ECFDF5 0%, transparent 50%),
+                  #F6F9FC;
+      color: #1E293B;
+      min-height: 100vh;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+
+    /* Custom Range Slider for Long Press Seek Bar */
+    input[type=range].aura-slider {
+      -webkit-appearance: none;
+      width: 100%;
+      background: transparent;
+    }
+    input[type=range].aura-slider::-webkit-slider-runnable-track {
+      height: 14px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #E2E8F0 0%, #DDD6FE 35%, #BAE6FD 70%, #A7F3D0 100%);
+    }
+    input[type=range].aura-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 28px;
+      width: 28px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #38BDF8;
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.35);
+      margin-top: -7px;
+      cursor: pointer;
+    }
+
+    .glass {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.94);
+    }
+
+    /* Aesthetic Lined Notebook Paper for Brain Dump & Journal */
+    .lined-paper {
+      background-color: #FFFFFF;
+      background-image: linear-gradient(to bottom, transparent 31px, #E2E8F0 32px);
+      background-size: 100% 32px;
+      line-height: 32px;
+      padding-top: 6px;
+    }
+
+    @keyframes floatCloud {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .float-cloud {
+      animation: floatCloud 4.5s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.95) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .pop-in {
+      animation: popIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="flex justify-center items-start sm:py-6 px-0 sm:px-4">
+
+  <!-- Mobile App Container -->
+  <div id="app-shell" class="w-full max-w-md min-h-screen sm:min-h-[850px] sm:max-h-[890px] sm:rounded-[40px] glass shadow-cloud-lg flex flex-col relative overflow-hidden border border-white">
+
+    <!-- Header -->
+    <header class="px-6 pt-6 pb-3 flex items-center justify-between z-10">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-widest text-sky-500">Aura Sanctuary</span>
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        </div>
+        <h1 id="header-title" class="text-2xl font-bold text-slate-800 tracking-tight mt-0.5">Today</h1>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <!-- Daily Reminder Bell -->
+        <button onclick="openReminderModal()" title="Daily Reminder Settings"
+          class="w-9 h-9 rounded-2xl bg-white/90 hover:bg-indigo-50 border border-indigo-100 text-sm flex items-center justify-center shadow-sm transition active:scale-95">
+          🔔
+        </button>
+        <!-- Mini Widget / Quick View -->
+        <button onclick="openWidgetModal()" title="Quick Home Widget View"
+          class="px-2.5 py-2 rounded-2xl bg-white/90 hover:bg-sky-50 border border-sky-100 text-[11px] font-semibold text-slate-600 flex items-center gap-1 shadow-sm transition active:scale-95">
+          <span>☁️</span>
+          <span>Widget</span>
+        </button>
+        <!-- Add Habit -->
+        <button onclick="openAddHabitModal()" title="Create New Habit"
+          class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-sky-300 via-indigo-200 to-emerald-200 text-slate-800 font-bold text-xl flex items-center justify-center shadow-sm hover:opacity-90 transition active:scale-95">
+          +
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Area -->
+    <main id="main-view" class="flex-1 overflow-y-auto px-5 pb-28 space-y-5">
+      <!-- Dynamic Content -->
+    </main>
+
+    <!-- Bottom Glass Navigation -->
+    <nav class="absolute bottom-4 left-4 right-4 glass rounded-3xl px-3 py-2.5 shadow-cloud flex items-center justify-around z-20 border border-white/90">
+      <button onclick="switchTab('today')" data-tab="today" class="nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl transition text-sky-600 bg-sky-50/90 font-semibold">
+        <span class="text-lg">☁️</span>
+        <span class="text-[11px]">Today</span>
+      </button>
+      <button onclick="switchTab('insights')" data-tab="insights" class="nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl transition text-slate-500 hover:text-slate-800">
+        <span class="text-lg">✨</span>
+        <span class="text-[11px]">Insights & Year</span>
+      </button>
+      <button onclick="switchTab('journal')" data-tab="journal" class="nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl transition text-slate-500 hover:text-slate-800">
+        <span class="text-lg">📖</span>
+        <span class="text-[11px]">Journal</span>
+      </button>
+    </nav>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- 1. Long-Press Seek Bar & Reflection Modal -->
+    <div id="seek-modal" class="hidden fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
+      <div class="bg-white/95 backdrop-blur-xl w-full max-w-sm rounded-[32px] p-6 shadow-cloud-lg border border-white pop-in">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2.5">
+            <span id="seek-habit-icon" class="text-2xl bg-sky-50 w-11 h-11 rounded-2xl flex items-center justify-center">🧘‍♀️</span>
+            <div>
+              <h3 id="seek-habit-name" class="font-bold text-slate-800 text-base" dir="auto">Workout</h3>
+              <p id="seek-habit-mini" class="text-xs text-slate-500" dir="auto">Mini: 1 push-up</p>
+            </div>
+          </div>
+          <button onclick="closeModal('seek-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm">✕</button>
+        </div>
+
+        <div class="my-5 text-center p-4 rounded-3xl transition-colors duration-300" id="seek-preview-box" style="background-color: #BAE6FD;">
+          <div class="text-3xl font-bold text-slate-800" id="seek-percent-label">50%</div>
+          <div class="text-xs font-medium text-slate-700 mt-1" id="seek-status-label">Partial Flow — Streak Protected ☁️</div>
+        </div>
+
+        <div class="mb-5">
+          <input type="range" id="seek-range" min="0" max="100" step="5" value="50" class="aura-slider" oninput="updateSeekPreview(this.value)">
+          <div class="flex justify-between text-[11px] text-slate-400 mt-2 px-1">
+            <span>0% Rest</span>
+            <span>25% Mini</span>
+            <span>60% Partial</span>
+            <span>100% Full</span>
+          </div>
+        </div>
+
+        <div class="mb-5">
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Mindful Note (Why partial / skipped, or reflection?)</label>
+          <textarea id="seek-note-input" rows="2" dir="auto" placeholder="לדוגמה: הייתי עייפה היום אז עשיתי רק את גרסת המיני כדי לשמור על הרצף..."
+            class="w-full rounded-2xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-sm text-slate-700 focus:outline-none focus:border-sky-300"></textarea>
+        </div>
+
+        <button onclick="saveSeekProgress()" class="w-full py-3.5 rounded-2xl bg-slate-800 text-white font-semibold text-sm shadow-md hover:bg-slate-700 transition">
+          Save Progress & Color Day
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. Habit Sanctuary ("Whole World" for each Habit + Gallery + Pinterest) -->
+    <div id="sanctuary-modal" class="hidden fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-50 flex items-center justify-center p-0 sm:p-4">
+      <div class="bg-[#F8FAFC] w-full max-w-md h-full sm:h-[830px] sm:rounded-[38px] flex flex-col overflow-hidden shadow-cloud-lg border border-white pop-in">
+        <div class="px-6 pt-6 pb-4 bg-white/85 backdrop-blur-md border-b border-slate-100 flex items-center justify-between">
+          <button onclick="closeModal('sanctuary-modal')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold hover:bg-slate-200 transition">
+            ← Back
+          </button>
+          <span class="text-xs font-bold uppercase tracking-wider text-indigo-400">Habit Sanctuary</span>
+          <button onclick="deleteCurrentSanctuaryHabit()" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-500 text-xs font-semibold hover:bg-rose-100 transition">
+            Delete
+          </button>
+        </div>
+        <div id="sanctuary-content" class="flex-1 overflow-y-auto p-6 space-y-6">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Add Habit Modal -->
+    <div id="add-habit-modal" class="hidden fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
+      <div class="bg-white/95 backdrop-blur-xl w-full max-w-sm rounded-[32px] p-6 shadow-cloud-lg border border-white pop-in max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-bold text-lg text-slate-800">New Mindful Habit</h3>
+          <button onclick="closeModal('add-habit-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm">✕</button>
+        </div>
+
+        <div class="space-y-4">
+          <div class="flex gap-3">
+            <div class="w-16">
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Icon</label>
+              <input id="new-habit-icon" type="text" value="🌿" maxlength="2" class="w-full text-center text-2xl py-2 rounded-2xl bg-sky-50/70 border border-sky-100 focus:outline-none">
+            </div>
+            <div class="flex-1">
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Habit Name (EN / עברית)</label>
+              <input id="new-habit-name" type="text" dir="auto" placeholder="לדוגמה: אימון / Read 20 pages" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-sky-300">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-indigo-500 mb-1">✨ Mini Version (Streak Saver)</label>
+            <input id="new-habit-mini" type="text" dir="auto" placeholder="לדוגמה: שכיבת שמיכה אחת / Read 1 page" class="w-full px-3.5 py-2.5 rounded-2xl bg-indigo-50/50 border border-indigo-100 text-sm focus:outline-none focus:border-indigo-300">
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">Rhythm & Flexibility</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="freq-daily-btn" onclick="setNewHabitFreq('daily')" class="py-2.5 px-3 rounded-2xl text-xs font-semibold border border-sky-300 bg-sky-50 text-sky-700 transition">
+                ☀️ Every Day
+              </button>
+              <button type="button" id="freq-weekly-btn" onclick="setNewHabitFreq('weekly')" class="py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition">
+                🌊 Flexible Weekly
+              </button>
+            </div>
+            <p id="freq-helper-text" class="text-[11px] text-slate-400 mt-1.5">Appears daily on your Today view.</p>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Inspiring Mantra for this Habit</label>
+            <input id="new-habit-quote" type="text" dir="auto" placeholder="I am becoming the best version of myself." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-sky-300">
+          </div>
+
+          <button onclick="createNewHabit()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-400 text-white font-semibold text-sm shadow-md hover:opacity-95 transition">
+            Add to My Sanctuary ✨
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Home Screen Widget Live Preview Modal -->
+    <div id="widget-modal" class="hidden fixed inset-0 bg-slate-900/30 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-white/95 backdrop-blur-xl w-full max-w-sm rounded-[34px] p-6 shadow-cloud-lg border border-white pop-in">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="font-bold text-slate-800 text-base">☁️ Quick Home Widget</h3>
+            <p class="text-xs text-slate-500">Tap any habit to check it off immediately</p>
+          </div>
+          <button onclick="closeModal('widget-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm">✕</button>
+        </div>
+        <div id="widget-preview-body"></div>
+      </div>
+    </div>
+
+    <!-- 5. Daily Reminder Settings Modal -->
+    <div id="reminder-modal" class="hidden fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-white/95 backdrop-blur-xl w-full max-w-sm rounded-[32px] p-6 shadow-cloud-lg border border-white pop-in">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-slate-800 text-base">🔔 Gentle Daily Reminder</h3>
+          <button onclick="closeModal('reminder-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm">✕</button>
+        </div>
+        <p class="text-xs text-slate-500 leading-relaxed mb-4">
+          Choose one peaceful moment each day to check in with yourself and protect your streaks.
+        </p>
+        <div class="p-4 rounded-2xl bg-sky-50/80 border border-sky-100 flex items-center justify-between mb-4">
+          <span class="text-xs font-semibold text-slate-700">Reminder Time</span>
+          <input type="time" id="reminder-time-input" value="20:00" class="bg-white rounded-xl px-3 py-1.5 text-sm font-bold text-slate-800 border border-sky-200 focus:outline-none">
+        </div>
+        <button onclick="enableDailyReminder()" class="w-full py-3.5 rounded-2xl bg-slate-800 text-white font-semibold text-sm shadow-md hover:bg-slate-700 transition">
+          Save & Enable Notification ✨
+        </button>
+      </div>
+    </div>
+
+    <!-- Gentle Toast Notification -->
+    <div id="aura-toast" class="hidden fixed top-6 left-1/2 -translate-x-1/2 z-[60] bg-slate-800/90 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg backdrop-blur-md">
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE & LOCAL STORAGE PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = 'aura_sanctuary_state_v3';
+    const TODAY_ISO = new Date().toISOString().split('T')[0];
+
+    const QUOTES = [
+      "Small steps every day build the person you are becoming. ☁️",
+      "Consistency is gentleness, not perfection. 🌿",
+      "Even 1% today keeps your promise to yourself alive. ✨",
+      "Breathe in calm, breathe out pressure. We improve every day. 🩵",
+      "Your mini version is your secret superpower on busy days. 🫧",
+      "You don't have to do it all today—just keep the spark glowing. 🕯️"
+    ];
+
+    function generateSeedHistory() {
+      const logs = {};
+      const now = new Date();
+      for (let i = 1; i <= 45; i++) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const iso = d.toISOString().split('T')[0];
+        const dow = d.getDay();
+        const h1Pct = dow === 2 ? (i % 2 === 0 ? 0 : 25) : (i % 5 === 0 ? 60 : 100);
+        const h2Pct = i % 3 === 0 ? 100 : (i % 4 === 0 ? 30 : 0);
+        logs[`h1_${iso}`] = { habitId: 'h1', dateIso: iso, percent: h1Pct, note: dow === 2 && h1Pct === 25 ? 'Tuesday rush — did 1 push-up mini version!' : '' };
+        if (h2Pct > 0) {
+          logs[`h2_${iso}`] = { habitId: 'h2', dateIso: iso, percent: h2Pct, note: '' };
+        }
+      }
+      return logs;
+    }
+
+    let state = loadState();
+    let currentTab = 'today';
+    let selectedInsightsHabitId = 'all';
+    let activeSeekHabitId = null;
+    let activeSanctuaryHabitId = null;
+    let newHabitFreq = 'daily';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {
+        habits: [
+          {
+            id: 'h1',
+            icon: '🧘‍♀️',
+            title: 'Workout / אימון בוקר',
+            miniVersion: '1 push-up / שכיבת שמיכה אחת',
+            frequency: 'daily',
+            mantra: 'I move my body out of love, not punishment.',
+            notes: 'Keep workout clothes ready the night before. Even 1 push-up counts!',
+            images: [
+              'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=400&q=80',
+              'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=400&q=80'
+            ]
+          },
+          {
+            id: 'h2',
+            icon: '🧺',
+            title: 'Tidy My Room / לסדר את החדר',
+            miniVersion: 'Put 3 items back in place',
+            frequency: 'weekly',
+            mantra: 'A serene room creates a serene mind.',
+            notes: 'Flexible weekly habit — anytime before Saturday evening.',
+            images: [
+              'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=400&q=80'
+            ]
+          }
+        ],
+        logs: generateSeedHistory(),
+        brainDumps: [
+          {
+            id: 'bd_1',
+            dateIso: TODAY_ISO,
+            habitId: 'general',
+            text: 'Remember to buy fresh eucalyptus and lavender tea this week. Focus on slow, mindful mornings!'
+          }
+        ],
+        reminderTime: '20:00'
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      syncWithNativeAndroidWidget();
+    }
+
+    // Syncs data live with the Android Home Screen Widget if running inside the APK!
+    function syncWithNativeAndroidWidget() {
+      if (window.AndroidBridge && typeof window.AndroidBridge.syncWidget === 'function') {
+        const payload = state.habits.map(h => ({
+          id: h.id,
+          icon: h.icon,
+          title: h.title,
+          percent: state.logs[`${h.id}_${TODAY_ISO}`]?.percent || 0
+        }));
+        window.AndroidBridge.syncWidget(JSON.stringify(payload));
+      }
+    }
+
+    // Checks if the user tapped a habit directly on their phone Home Screen Widget
+    function checkNativeWidgetToggle() {
+      if (window.AndroidBridge && typeof window.AndroidBridge.consumeWidgetToggle === 'function') {
+        const action = window.AndroidBridge.consumeWidgetToggle();
+        if (action && action.includes(':')) {
+          const [habitId, pctStr] = action.split(':');
+          const pct = parseInt(pctStr, 10) || 0;
+          const key = `${habitId}_${TODAY_ISO}`;
+          state.logs[key] = {
+            habitId,
+            dateIso: TODAY_ISO,
+            percent: pct,
+            note: state.logs[key]?.note || ''
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          renderCurrentTab();
+        }
+      }
+    }
+    window.addEventListener('focus', checkNativeWidgetToggle);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) checkNativeWidgetToggle();
+    });
+
+    function openPinterestForHabit(query) {
+      if (window.AndroidBridge && typeof window.AndroidBridge.openPinterestSearch === 'function') {
+        window.AndroidBridge.openPinterestSearch(query + ' aesthetic inspiration');
+      } else {
+        window.open('https://www.pinterest.com/search/pins/?q=' + encodeURIComponent(query + ' aesthetic'), '_blank');
+      }
+    }
+
+    function openReminderModal() {
+      document.getElementById('reminder-time-input').value = state.reminderTime || '20:00';
+      document.getElementById('reminder-modal').classList.remove('hidden');
+    }
+
+    function enableDailyReminder() {
+      const timeVal = document.getElementById('reminder-time-input').value;
+      state.reminderTime = timeVal;
+      saveState();
+      if ('Notification' in window && Notification.permission !== 'granted') {
+        Notification.requestPermission();
+      }
+      closeModal('reminder-modal');
+      showToast(`🔔 Daily check-in set for ${timeVal} ☁️`);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('aura-toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    // =========================================================================
+    // COLOR SPECTRUM HELPERS
+    // =========================================================================
+    function getColorForPercent(pct) {
+      if (pct >= 100) return '#A7F3D0';
+      if (pct >= 50)  return '#BAE6FD';
+      if (pct > 0)    return '#DDD6FE';
+      return '#E2E8F0';
+    }
+
+    function getStatusLabel(pct) {
+      if (pct >= 100) return 'Full Bloom — 100% Complete 🌿';
+      if (pct >= 50)  return 'Partial Flow — Streak Protected ☁️';
+      if (pct > 0)    return 'Mini Habit — Promise Kept ✨';
+      return 'Rest Day — Zero Guilt 🤍';
+    }
+
+    function calculateStreak(habitId) {
+      let streak = 0;
+      const now = new Date();
+      for (let i = 0; i < 365; i++) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const iso = d.toISOString().split('T')[0];
+        const log = state.logs[`${habitId}_${iso}`];
+        if (log && log.percent > 0) {
+          streak++;
+        } else if (i > 0) {
+          break;
+        }
+      }
+      return streak;
+    }
+
+    // =========================================================================
+    // SMART PATTERN INSIGHTS ENGINE
+    // =========================================================================
+    function generateSmartInsights() {
+      const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const dayTotals = [0, 0, 0, 0, 0, 0, 0];
+      const dayMisses = [0, 0, 0, 0, 0, 0, 0];
+
+      const dailyHabits = state.habits.filter(h => h.frequency === 'daily');
+      if (dailyHabits.length === 0) {
+        return {
+          weakestDay: null,
+          summaryText: 'Add a daily habit to unlock personalized rhythm insights! ✨'
+        };
+      }
+
+      const now = new Date();
+      for (let i = 1; i <= 30; i++) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const iso = d.toISOString().split('T')[0];
+        const dow = d.getDay();
+        dailyHabits.forEach(h => {
+          dayTotals[dow]++;
+          const log = state.logs[`${h.id}_${iso}`];
+          if (!log || log.percent === 0) {
+            dayMisses[dow]++;
+          }
+        });
+      }
+
+      let worstDow = 0;
+      let highestMissRate = -1;
+      for (let d = 0; d < 7; d++) {
+        if (dayTotals[d] > 0) {
+          const rate = dayMisses[d] / dayTotals[d];
+          if (rate > highestMissRate) {
+            highestMissRate = rate;
+            worstDow = d;
+          }
+        }
+      }
+
+      const startOfWeek = new Date(now);
+      startOfWeek.setDate(now.getDate() - now.getDay());
+      const startWeekIso = startOfWeek.toISOString().split('T')[0];
+      const pendingWeekly = state.habits.filter(h => {
+        if (h.frequency !== 'weekly') return false;
+        return !Object.values(state.logs).some(l => l.habitId === h.id && l.dateIso >= startWeekIso && l.percent > 0);
+      });
+
+      const weakDayName = dayNames[worstDow];
+      const missPct = Math.round(highestMissRate * 100);
+
+      return {
+        weakestDay: weakDayName,
+        missPct,
+        pendingWeekly,
+        summaryText: missPct > 15
+          ? `You tend to miss habits most on <b>${weakDayName}s</b> (${missPct}% skip rate). Try relying on your <b>Mini Version</b> on ${weakDayName}s to keep your streak effortless! 🌿`
+          : `Your consistency is glowing across every day of the week! Keep nurturing your mini versions. ✨`
+      };
+    }
+
+    // =========================================================================
+    // TAB NAVIGATION & RENDERING
+    // =========================================================================
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl transition text-sky-600 bg-sky-50/90 font-semibold'
+          : 'nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl transition text-slate-500 hover:text-slate-800';
+      });
+      const titles = { today: 'Today', insights: 'Insights & Year', journal: 'Mindful Journal' };
+      document.getElementById('header-title').textContent = titles[tab];
+      renderCurrentTab();
+    }
+
+    function renderCurrentTab() {
+      if (currentTab === 'today') renderTodayTab();
+      else if (currentTab === 'insights') renderInsightsTab();
+      else renderJournalTab();
+    }
+
+    function getGreeting() {
+      const hr = new Date().getHours();
+      if (hr < 12) return 'Good Morning, Sunshine ☀️';
+      if (hr < 18) return 'Peaceful Afternoon ☁️';
+      return 'Calm Evening, Dreamer 🌙';
+    }
+
+    function renderTodayTab() {
+      const main = document.getElementById('main-view');
+      const randomQuote = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+      const insights = generateSmartInsights();
+
+      const totalHabits = state.habits.length;
+      const sumPct = state.habits.reduce((acc, h) => acc + (state.logs[`${h.id}_${TODAY_ISO}`]?.percent || 0), 0);
+      const dailyProgress = totalHabits > 0 ? Math.round(sumPct / totalHabits) : 0;
+      const bestStreak = state.habits.reduce((max, h) => Math.max(max, calculateStreak(h.id)), 0);
+
+      const radius = 26;
+      const circumference = 2 * Math.PI * radius;
+      const offset = circumference - (dailyProgress / 100) * circumference;
+
+      const dow = new Date().getDay();
+      const weeklyBanner = (dow >= 4 && insights.pendingWeekly && insights.pendingWeekly.length > 0)
+        ? `<div class="p-4 rounded-3xl bg-gradient-to-r from-sky-100/90 to-indigo-100/90 border border-white shadow-sm flex items-center gap-3">
+             <span class="text-xl">🌊</span>
+             <div class="text-xs text-slate-700">
+               <span class="font-bold block text-indigo-700">Gentle Weekly Reminder</span>
+               Don't forget <b>${insights.pendingWeekly[0].title}</b> before the week wraps up!
+             </div>
+           </div>`
+        : '';
+
+      const cardsHtml = state.habits.map(h => {
+        const log = state.logs[`${h.id}_${TODAY_ISO}`];
+        const pct = log ? log.percent : 0;
+        const streak = calculateStreak(h.id);
+        const bgStyle = pct > 0 ? `background-color: ${getColorForPercent(pct)}99;` : 'background-color: rgba(255,255,255,0.85);';
+
+        return `
+          <div id="habit-card-${h.id}"
+               onmousedown="startHold('${h.id}')"
+               onmouseup="endHold('${h.id}')"
+               onmouseleave="cancelHold()"
+               ontouchstart="startHold('${h.id}')"
+               ontouchend="endHold('${h.id}')"
+               style="${bgStyle}"
+               class="p-4 rounded-[28px] border border-white shadow-cloud transition-all duration-300 flex items-center gap-3.5 cursor-pointer active:scale-[0.99]">
+            <div class="w-12 h-12 rounded-2xl bg-white/95 flex items-center justify-center text-2xl shadow-sm shrink-0">
+              ${h.icon}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2">
+                <h3 class="font-bold text-slate-800 text-[15px] truncate" dir="auto">${h.title}</h3>
+                ${h.frequency === 'weekly' ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-sky-600 shrink-0">Weekly 🌊</span>' : ''}
+              </div>
+              <p class="text-xs text-slate-500 truncate mt-0.5" dir="auto">✨ Mini: ${h.miniVersion}</p>
+              <div class="flex items-center gap-2 mt-1.5 text-[11px] font-semibold text-slate-600">
+                <span>🔥 ${streak}d streak</span>
+                <span>•</span>
+                <span>${pct > 0 ? `${pct}% done` : 'Tap or Hold'}</span>
+              </div>
+            </div>
+            <button onclick="event.stopPropagation(); openSanctuary('${h.id}')"
+              onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()"
+              title="Open Habit World & Vision Board"
+              class="w-10 h-10 rounded-2xl bg-white/90 hover:bg-indigo-50 border border-indigo-100/80 flex items-center justify-center text-base shadow-sm shrink-0 transition">
+              🪐
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      main.innerHTML = `
+        <div class="p-5 rounded-[32px] bg-gradient-to-br from-white/95 via-sky-50/90 to-indigo-50/90 border border-white shadow-cloud relative overflow-hidden">
+          <div class="flex items-center justify-between gap-4">
+            <div class="flex-1">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 text-[10px] font-bold text-sky-600 shadow-sm mb-2">
+                <span>${getGreeting()}</span>
+              </div>
+              <p class="text-[14px] font-semibold text-slate-700 leading-relaxed">"${randomQuote}"</p>
+              <div class="flex items-center gap-3 mt-3 text-[11px] font-semibold text-slate-500">
+                <span class="px-2.5 py-1 rounded-xl bg-amber-50/90 text-amber-700">🔥 Best Streak: ${bestStreak}d</span>
+                <span class="px-2.5 py-1 rounded-xl bg-emerald-50/90 text-emerald-700">🌿 ${dailyProgress === 100 ? 'All Blooming!' : 'Growing Daily'}</span>
+              </div>
+            </div>
+
+            <div class="relative w-16 h-16 flex items-center justify-center shrink-0 float-cloud">
+              <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+                <circle cx="32" cy="32" r="${radius}" stroke="#E2E8F0" stroke-width="6" fill="none" />
+                <circle cx="32" cy="32" r="${radius}" stroke="#38BDF8" stroke-width="6" fill="none"
+                        stroke-dasharray="${circumference}" stroke-dashoffset="${offset}"
+                        stroke-linecap="round" class="transition-all duration-500" />
+              </svg>
+              <span class="absolute text-xs font-bold text-slate-800">${dailyProgress}%</span>
+            </div>
+          </div>
+        </div>
+
+        ${weeklyBanner}
+
+        <div class="flex items-center justify-between px-1">
+          <span class="text-xs font-bold text-slate-600">Today's Rituals</span>
+          <span class="text-[11px] text-slate-400">Tap = 100% • Hold = Slider • 🪐 = World</span>
+        </div>
+
+        <div class="space-y-3.5">
+          ${cardsHtml}
+        </div>
+      `;
+    }
+
+    let holdTimer = null;
+    let isLongPress = false;
+
+    function startHold(habitId) {
+      isLongPress = false;
+      holdTimer = setTimeout(() => {
+        isLongPress = true;
+        openSeekModal(habitId);
+      }, 420);
+    }
+
+    function endHold(habitId) {
+      clearTimeout(holdTimer);
+      if (!isLongPress) {
+        toggleQuickHabit(habitId);
+      }
+    }
+
+    function cancelHold() {
+      clearTimeout(holdTimer);
+    }
+
+    function toggleQuickHabit(habitId) {
+      const key = `${habitId}_${TODAY_ISO}`;
+      const current = state.logs[key]?.percent || 0;
+      const next = current > 0 ? 0 : 100;
+      state.logs[key] = {
+        habitId,
+        dateIso: TODAY_ISO,
+        percent: next,
+        note: state.logs[key]?.note || ''
+      };
+      saveState();
+      renderCurrentTab();
+      if (next === 100) showToast('✨ Full Bloom! Your future self thanks you');
+    }
+
+    function openSeekModal(habitId) {
+      const h = state.habits.find(item => item.id === habitId);
+      if (!h) return;
+      activeSeekHabitId = habitId;
+      const log = state.logs[`${habitId}_${TODAY_ISO}`];
+      const pct = log ? log.percent : 50;
+
+      document.getElementById('seek-habit-icon').textContent = h.icon;
+      document.getElementById('seek-habit-name').textContent = h.title;
+      document.getElementById('seek-habit-mini').textContent = `Mini: ${h.miniVersion}`;
+      document.getElementById('seek-range').value = pct;
+      document.getElementById('seek-note-input').value = log?.note || '';
+
+      updateSeekPreview(pct);
+      document.getElementById('seek-modal').classList.remove('hidden');
+    }
+
+    function updateSeekPreview(val) {
+      const pct = parseInt(val, 10);
+      const box = document.getElementById('seek-preview-box');
+      box.style.backgroundColor = getColorForPercent(pct);
+      document.getElementById('seek-percent-label').textContent = `${pct}%`;
+      document.getElementById('seek-status-label').textContent = getStatusLabel(pct);
+    }
+
+    function saveSeekProgress() {
+      if (!activeSeekHabitId) return;
+      const pct = parseInt(document.getElementById('seek-range').value, 10);
+      const note = document.getElementById('seek-note-input').value.trim();
+
+      state.logs[`${activeSeekHabitId}_${TODAY_ISO}`] = {
+        habitId: activeSeekHabitId,
+        dateIso: TODAY_ISO,
+        percent: pct,
+        note
+      };
+      saveState();
+      closeModal('seek-modal');
+      renderCurrentTab();
+      showToast(pct > 0 ? `☁️ Saved ${pct}% — Streak protected!` : '🤍 Rest day logged with zero guilt');
+    }
+
+    // =========================================================================
+    // HABIT SANCTUARY ("WHOLE WORLD" + GALLERY + PINTEREST)
+    // =========================================================================
+    function openSanctuary(habitId) {
+      const h = state.habits.find(item => item.id === habitId);
+      if (!h) return;
+      activeSanctuaryHabitId = habitId;
+
+      const imagesHtml = (h.images || []).map((src, idx) => `
+        <div class="relative group rounded-2xl overflow-hidden aspect-square bg-sky-50 border border-white shadow-sm">
+          <img src="${src}" onerror="this.src='https://placehold.co/300x300/E0F2FE/1E293B?text=Vision'" class="w-full h-full object-cover" />
+          <button onclick="removeVisionImage(${idx})" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-slate-900/60 text-white text-xs flex items-center justify-center">✕</button>
+        </div>
+      `).join('');
+
+      document.getElementById('sanctuary-content').innerHTML = `
+        <div class="flex items-center gap-3.5">
+          <div class="w-16 h-16 rounded-3xl bg-white shadow-cloud flex items-center justify-center text-3xl">${h.icon}</div>
+          <div class="flex-1">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-sky-500">${h.frequency === 'weekly' ? '🌊 Flexible Weekly Ritual' : '☀️ Daily Ritual'}</span>
+            <input id="sanc-title" type="text" dir="auto" value="${h.title}" class="w-full font-bold text-lg text-slate-800 bg-transparent border-b border-transparent focus:border-sky-300 focus:outline-none mt-0.5" />
+          </div>
+        </div>
+
+        <div class="p-4 rounded-3xl bg-gradient-to-r from-indigo-50 to-sky-50 border border-white shadow-sm">
+          <label class="block text-[11px] font-bold text-indigo-500 mb-1">✨ Mini Version (Your Streak Lifeline)</label>
+          <input id="sanc-mini" type="text" dir="auto" value="${h.miniVersion}" class="w-full text-sm font-semibold text-slate-700 bg-white/80 rounded-xl px-3 py-2 border border-indigo-100 focus:outline-none" />
+        </div>
+
+        <div class="p-4 rounded-3xl bg-white border border-slate-100 shadow-sm">
+          <label class="block text-[11px] font-bold text-emerald-600 mb-1">💫 Inspiring Mantra & Why It Matters</label>
+          <textarea id="sanc-mantra" rows="2" dir="auto" class="w-full text-sm text-slate-700 bg-emerald-50/30 rounded-xl px-3 py-2 border border-emerald-100 focus:outline-none">${h.mantra || ''}</textarea>
+        </div>
+
+        <!-- Vision Board Section (Gallery + Pinterest) -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs font-bold text-slate-700">🖼️ Vision Board</h4>
+            <div class="flex items-center gap-1.5">
+              <button onclick="openPinterestForHabit('${h.title.replace(/'/g, "")}')"
+                class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold transition">
+                📌 Pinterest
+              </button>
+              <label class="px-2.5 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-800 text-[11px] font-semibold cursor-pointer transition">
+                + Gallery
+                <input type="file" accept="image/*" class="hidden" onchange="handleGalleryUpload(event)" />
+              </label>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="sanc-pinterest-url" type="url" placeholder="🔗 Paste Pinterest image link..."
+              class="flex-1 text-xs bg-white rounded-xl px-3 py-2 border border-sky-100 focus:outline-none focus:border-sky-300" />
+            <button onclick="addPinterestImage()"
+              class="px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-[11px] font-semibold shrink-0 transition">
+              + Pin
+            </button>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            ${imagesHtml || '<div class="col-span-3 p-5 rounded-2xl bg-white/80 text-center text-xs text-slate-400 border border-dashed border-slate-200">Tap 📌 Pinterest to find aesthetic inspiration or + Gallery to upload from your phone ✨</div>'}
+          </div>
+        </div>
+
+        <div class="p-4 rounded-3xl bg-white border border-slate-100 shadow-sm">
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">📌 Pinned Habit Notes (Things to Remember)</label>
+          <textarea id="sanc-notes" rows="3" dir="auto" placeholder="Write tips, preparation steps, or reminders for this habit..." class="w-full lined-paper text-xs text-slate-700 rounded-xl px-3 border border-slate-100 focus:outline-none">${h.notes || ''}</textarea>
+        </div>
+
+        <button onclick="saveSanctuaryChanges()" class="w-full py-3.5 rounded-2xl bg-slate-800 text-white font-semibold text-sm shadow-md hover:bg-slate-700 transition">
+          Save Habit World ✨
+        </button>
+      `;
+
+      document.getElementById('sanctuary-modal').classList.remove('hidden');
+    }
+
+    function handleGalleryUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file || !activeSanctuaryHabitId) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxDim = 420;
+          let w = img.width, h = img.height;
+          if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else if (h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+
+          const habit = state.habits.find(item => item.id === activeSanctuaryHabitId);
+          if (habit) {
+            if (!habit.images) habit.images = [];
+            habit.images.push(compressedDataUrl);
+            saveState();
+            openSanctuary(activeSanctuaryHabitId);
+            showToast('🖼️ Added to your Vision Board!');
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeVisionImage(index) {
+      const habit = state.habits.find(item => item.id === activeSanctuaryHabitId);
+      if (!habit || !habit.images) return;
+      habit.images.splice(index, 1);
+      saveState();
+      openSanctuary(activeSanctuaryHabitId);
+    }
+
+    function addPinterestImage() {
+      const input = document.getElementById('sanc-pinterest-url');
+      const url = input ? input.value.trim() : '';
+      if (!url || !activeSanctuaryHabitId) {
+        showToast('Paste an image link first 🔗');
+        return;
+      }
+      const habit = state.habits.find(item => item.id === activeSanctuaryHabitId);
+      if (habit) {
+        if (!habit.images) habit.images = [];
+        habit.images.push(url);
+        saveState();
+        openSanctuary(activeSanctuaryHabitId);
+        showToast('📌 Pinned to your Vision Board!');
+      }
+    }
+
+    function saveSanctuaryChanges() {
+      const habit = state.habits.find(item => item.id === activeSanctuaryHabitId);
+      if (!habit) return;
+      habit.title = document.getElementById('sanc-title').value.trim() || habit.title;
+      habit.miniVersion = document.getElementById('sanc-mini').value.trim() || habit.miniVersion;
+      habit.mantra = document.getElementById('sanc-mantra').value.trim();
+      habit.notes = document.getElementById('sanc-notes').value.trim();
+      saveState();
+      closeModal('sanctuary-modal');
+      renderCurrentTab();
+      showToast('🪐 Habit Sanctuary updated!');
+    }
+
+    function deleteCurrentSanctuaryHabit() {
+      if (!activeSanctuaryHabitId) return;
+      state.habits = state.habits.filter(h => h.id !== activeSanctuaryHabitId);
+      saveState();
+      closeModal('sanctuary-modal');
+      renderCurrentTab();
+      showToast('Habit removed');
+    }
+
+    // =========================================================================
+    // INSIGHTS & FULL 365-DAY YEAR IN PIXELS TAB
+    // =========================================================================
+    function setInsightsFilter(habitId) {
+      selectedInsightsHabitId = habitId;
+      renderInsightsTab();
+    }
+
+    function getDayAverageOrHabitPercent(isoDate) {
+      if (selectedInsightsHabitId !== 'all') {
+        return state.logs[`${selectedInsightsHabitId}_${isoDate}`]?.percent || 0;
+      }
+      if (state.habits.length === 0) return 0;
+      const sum = state.habits.reduce((acc, h) => acc + (state.logs[`${h.id}_${isoDate}`]?.percent || 0), 0);
+      return Math.round(sum / state.habits.length);
+    }
+
+    function renderInsightsTab() {
+      const main = document.getElementById('main-view');
+      const insights = generateSmartInsights();
+
+      const filterPills = [
+        `<button onclick="setInsightsFilter('all')" class="px-3.5 py-1.5 rounded-2xl text-xs font-semibold shrink-0 transition ${selectedInsightsHabitId === 'all' ? 'bg-slate-800 text-white shadow-sm' : 'bg-white/80 text-slate-600'}">✨ All Habits</button>`,
+        ...state.habits.map(h => `
+          <button onclick="setInsightsFilter('${h.id}')" class="px-3.5 py-1.5 rounded-2xl text-xs font-semibold shrink-0 transition ${selectedInsightsHabitId === h.id ? 'bg-slate-800 text-white shadow-sm' : 'bg-white/80 text-slate-600'}">
+            ${h.icon} ${h.title}
+          </button>
+        `)
+      ].join('');
+
+      const now = new Date();
+      let monthGridHtml = '';
+      for (let i = 29; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const iso = d.toISOString().split('T')[0];
+        const pct = getDayAverageOrHabitPercent(iso);
+        const bg = getColorForPercent(pct);
+        monthGridHtml += `
+          <div title="${iso}: ${pct}%" style="background-color: ${bg};"
+               class="aspect-square rounded-xl flex items-center justify-center text-[10px] font-bold text-slate-700 border border-white/60 shadow-2xs">
+            ${d.getDate()}
+          </div>
+        `;
+      }
+
+      let yearPixelsHtml = '';
+      for (let i = 364; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const iso = d.toISOString().split('T')[0];
+        const pct = getDayAverageOrHabitPercent(iso);
+        const bg = getColorForPercent(pct);
+        yearPixelsHtml += `<div title="${iso}: ${pct}%" style="background-color: ${bg};" class="w-2.5 h-2.5 rounded-[3px]"></div>`;
+      }
+
+      main.innerHTML = `
+        <div class="p-5 rounded-[30px] bg-gradient-to-br from-indigo-100/80 via-sky-50/90 to-purple-50/80 border border-white shadow-cloud">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="text-base">🔮</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Smart Rhythm Insight</span>
+          </div>
+          <p class="text-xs text-slate-700 leading-relaxed">${insights.summaryText}</p>
+        </div>
+
+        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+          ${filterPills}
+        </div>
+
+        <div class="p-5 rounded-[30px] glass shadow-cloud space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-slate-800">🗓️ Last 30 Days Color Flow</h3>
+            <span class="text-[10px] text-slate-400">Pastel Intensity</span>
+          </div>
+          <div class="grid grid-cols-7 gap-1.5">
+            ${monthGridHtml}
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[10px] text-slate-500">
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block" style="background:#E2E8F0"></i> 0%</span>
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block" style="background:#DDD6FE"></i> Mini</span>
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block" style="background:#BAE6FD"></i> Partial</span>
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block" style="background:#A7F3D0"></i> 100%</span>
+          </div>
+        </div>
+
+        <div class="p-5 rounded-[30px] glass shadow-cloud space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-slate-800">🌈 Year in Pixels (365 Days)</h3>
+            <span class="text-[10px] font-semibold text-sky-600">Every day counts</span>
+          </div>
+          <div class="flex flex-wrap gap-1 justify-start">
+            ${yearPixelsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // JOURNAL & LINED BRAIN DUMP TAB
+    // =========================================================================
+    function renderJournalTab() {
+      const main = document.getElementById('main-view');
+      if (!state.brainDumps) state.brainDumps = [];
+
+      const habitOptions = [
+        `<option value="general">☁️ General Thought / Brain Dump</option>`,
+        ...state.habits.map(h => `<option value="${h.id}">${h.icon} Linked to: ${h.title}</option>`)
+      ].join('');
+
+      const brainDumpsHtml = state.brainDumps.slice().reverse().map(note => {
+        const linkedHabit = note.habitId !== 'general'
+          ? state.habits.find(h => h.id === note.habitId)
+          : null;
+        const badgeHtml = linkedHabit
+          ? `<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700">${linkedHabit.icon} ${linkedHabit.title}</span>`
+          : `<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">☁️ Brain Dump</span>`;
+
+        return `
+          <div class="p-4 rounded-[26px] bg-white/95 border border-white shadow-cloud relative">
+            <div class="flex items-center justify-between mb-2">
+              ${badgeHtml}
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] text-slate-400">${note.dateIso}</span>
+                <button onclick="deleteBrainDump('${note.id}')" class="text-xs text-slate-300 hover:text-rose-400">✕</button>
+              </div>
+            </div>
+            <div class="lined-paper rounded-xl px-3 text-xs text-slate-700 whitespace-pre-wrap" dir="auto">${note.text}</div>
+          </div>
+        `;
+      }).join('');
+
+      const notedLogs = Object.values(state.logs)
+        .filter(l => l.note && l.note.trim().length > 0)
+        .sort((a, b) => b.dateIso.localeCompare(a.dateIso));
+
+      const entriesHtml = notedLogs.length
+        ? notedLogs.map(l => {
+            const h = state.habits.find(item => item.id === l.habitId);
+            return `
+              <div class="p-4 rounded-3xl glass shadow-sm">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-xs font-bold text-slate-800">${h ? `${h.icon} ${h.title}` : 'Habit'}</span>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full" style="background-color: ${getColorForPercent(l.percent)}">
+                    ${l.dateIso} • ${l.percent}%
+                  </span>
+                </div>
+                <p class="text-xs text-slate-600 leading-relaxed" dir="auto">${l.note}</p>
+              </div>
+            `;
+          }).join('')
+        : `<div class="p-6 rounded-3xl glass text-center text-xs text-slate-400">Hold any habit on Today screen to log why it was partial/skipped ☁️</div>`;
+
+      main.innerHTML = `
+        <div class="p-5 rounded-[30px] bg-white/95 border border-white shadow-cloud space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-800">✍️ Mindful Brain Dump & Notes</span>
+            <select id="brain-dump-link" class="text-[11px] font-semibold bg-sky-50 text-slate-700 rounded-xl px-2.5 py-1.5 border border-sky-100 focus:outline-none max-w-[175px]">
+              ${habitOptions}
+            </select>
+          </div>
+          <textarea id="brain-dump-input" rows="3" dir="auto"
+            placeholder="Write anything on your mind, reminders to keep, or thoughts linked to a habit..."
+            class="w-full lined-paper rounded-2xl border border-slate-100 px-3 text-xs text-slate-700 focus:outline-none focus:border-sky-200"></textarea>
+          <button onclick="addBrainDumpNote()" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-400 text-white text-xs font-semibold shadow-sm hover:opacity-95 transition">
+            Save Note to Notebook ✨
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 px-1">🗒️ Your Notebook Entries</h3>
+          ${brainDumpsHtml || '<p class="text-xs text-slate-400 px-1">Your lined notebook is ready for your thoughts.</p>'}
+        </div>
+
+        <div class="space-y-3 pt-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 px-1">📖 Habit Check-in Reflections</h3>
+          ${entriesHtml}
+        </div>
+      `;
+    }
+
+    function addBrainDumpNote() {
+      const textEl = document.getElementById('brain-dump-input');
+      const linkEl = document.getElementById('brain-dump-link');
+      const text = textEl.value.trim();
+      if (!text) {
+        showToast('Write a thought first ✍️');
+        return;
+      }
+      if (!state.brainDumps) state.brainDumps = [];
+      state.brainDumps.push({
+        id: 'bd_' + Date.now(),
+        dateIso: TODAY_ISO,
+        habitId: linkEl.value,
+        text
+      });
+      saveState();
+      renderJournalTab();
+      showToast('🗒️ Saved to your notebook!');
+    }
+
+    function deleteBrainDump(id) {
+      state.brainDumps = (state.brainDumps || []).filter(n => n.id !== id);
+      saveState();
+      renderJournalTab();
+    }
+
+    // =========================================================================
+    // ADD HABIT & WIDGET MODAL
+    // =========================================================================
+    function openAddHabitModal() {
+      document.getElementById('add-habit-modal').classList.remove('hidden');
+    }
+
+    function setNewHabitFreq(freq) {
+      newHabitFreq = freq;
+      const dailyBtn = document.getElementById('freq-daily-btn');
+      const weeklyBtn = document.getElementById('freq-weekly-btn');
+      const helper = document.getElementById('freq-helper-text');
+      if (freq === 'daily') {
+        dailyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border border-sky-300 bg-sky-50 text-sky-700 transition';
+        weeklyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition';
+        helper.textContent = 'Appears daily on your Today view.';
+      } else {
+        weeklyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border border-sky-300 bg-sky-50 text-sky-700 transition';
+        dailyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition';
+        helper.textContent = 'Flexible: complete any 1 day of the week, with a gentle reminder before week-end.';
+      }
+    }
+
+    function createNewHabit() {
+      const icon = document.getElementById('new-habit-icon').value.trim() || '🌿';
+      const title = document.getElementById('new-habit-name').value.trim();
+      const mini = document.getElementById('new-habit-mini').value.trim() || 'Just 1 minute';
+      const mantra = document.getElementById('new-habit-quote').value.trim() || 'I am improving every day.';
+
+      if (!title) {
+        showToast('Please enter a habit name ✨');
+        return;
+      }
+
+      state.habits.push({
+        id: 'h_' + Date.now(),
+        icon,
+        title,
+        miniVersion: mini,
+        frequency: newHabitFreq,
+        mantra,
+        notes: '',
+        images: []
+      });
+      saveState();
+      closeModal('add-habit-modal');
+      renderCurrentTab();
+      showToast('🌿 New ritual added!');
+    }
+
+    function openWidgetModal() {
+      const completed = state.habits.filter(h => (state.logs[`${h.id}_${TODAY_ISO}`]?.percent || 0) > 0).length;
+      const total = Math.max(state.habits.length, 1);
+      const pct = Math.round((completed / total) * 100);
+
+      const itemsHtml = state.habits.map(h => {
+        const cur = state.logs[`${h.id}_${TODAY_ISO}`]?.percent || 0;
+        return `
+          <div onclick="toggleQuickHabit('${h.id}'); openWidgetModal();"
+               style="background-color: ${cur > 0 ? getColorForPercent(cur) : '#FFFFFF'}"
+               class="px-3.5 py-2.5 rounded-2xl flex items-center justify-between cursor-pointer border border-slate-100 transition">
+            <span class="text-xs font-semibold text-slate-800">${h.icon} ${h.title}</span>
+            <span class="text-xs font-bold text-slate-600">${cur > 0 ? cur + '%' : '○'}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('widget-preview-body').innerHTML = `
+        <div class="p-4 rounded-[28px] bg-gradient-to-br from-sky-100/90 via-indigo-50 to-emerald-50 border border-white shadow-cloud space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-800">☁️ Aura Today</span>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-200/80 text-slate-800">${pct}% ✨</span>
+          </div>
+          <div class="space-y-1.5">${itemsHtml}</div>
+        </div>
+      `;
+      document.getElementById('widget-modal').classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // Initial Render & Widget Sync
+    renderTodayTab();
+    syncWithNativeAndroidWidget();
+  </script>
+</body>
+</html>
