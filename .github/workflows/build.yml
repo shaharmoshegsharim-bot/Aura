@@ -28,7 +28,7 @@ jobs:
         run: |
           mkdir -p app/src/main/java/com/aura/mindfulhabits app/src/main/res/xml app/src/main/assets
           cp MainActivity.kt app/src/main/java/com/aura/mindfulhabits/MainActivity.kt
-          cp AuraApp.html app/src/main/assets/index.html
+          cp index.html app/src/main/assets/index.html
 
           cat << 'EOF' > settings.gradle.kts
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
