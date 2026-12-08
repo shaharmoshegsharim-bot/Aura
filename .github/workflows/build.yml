@@ -30,37 +30,53 @@ jobs:
           cp MainActivity.kt app/src/main/java/com/aura/mindfulhabits/MainActivity.kt
           cp index.html app/src/main/assets/index.html
 
-          cat << 'EOF' > settings.gradle.kts
-          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          python3 - << 'PY'
+          def write_file(path, content):
+              with open(path, "w", encoding="utf-8") as f:
+                  f.write(content.strip() + "\n")
+
+          write_file("settings.gradle.kts", """
+          pluginManagement {
+            repositories {
+              google()
+              mavenCentral()
+              gradlePluginPortal()
+            }
+          }
           dependencyResolutionManagement {
             repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-            repositories { google(); mavenCentral() }
+            repositories {
+              google()
+              mavenCentral()
+            }
           }
           rootProject.name = "Aura"
           include(":app")
-          EOF
+          """)
 
-          cat << 'EOF' > build.gradle.kts
+          write_file("build.gradle.kts", """
           plugins {
             id("com.android.application") version "8.5.2" apply false
             id("org.jetbrains.kotlin.android") version "2.0.20" apply false
           }
-          EOF
+          """)
 
-          cat << 'EOF' > gradle.properties
+          write_file("gradle.properties", """
           org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
           android.useAndroidX=true
           kotlin.code.style=official
-          EOF
+          """)
 
-          cat << 'EOF' > app/build.gradle.kts
+          write_file("app/build.gradle.kts", """
           plugins {
             id("com.android.application")
             id("org.jetbrains.kotlin.android")
           }
+
           android {
             namespace = "com.aura.mindfulhabits"
             compileSdk = 35
+
             defaultConfig {
               applicationId = "com.aura.mindfulhabits"
               minSdk = 26
@@ -68,43 +84,61 @@ jobs:
               versionCode = 1
               versionName = "1.0"
             }
-            compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-            kotlinOptions { jvmTarget = "17" }
+
+            compileOptions {
+              sourceCompatibility = JavaVersion.VERSION_17
+              targetCompatibility = JavaVersion.VERSION_17
+            }
+
+            kotlinOptions {
+              jvmTarget = "17"
+            }
           }
+
           dependencies {
             implementation("androidx.core:core-ktx:1.13.1")
             implementation("androidx.activity:activity-ktx:1.9.3")
           }
-          EOF
+          """)
 
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          write_file("app/src/main/AndroidManifest.xml", """
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <uses-permission android:name="android.permission.INTERNET" />
             <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
             <application
               android:allowBackup="true"
-              android:label="Aura"
               android:icon="@drawable/ic_aura_app"
               android:roundIcon="@drawable/ic_aura_app"
+              android:label="Aura"
               android:supportsRtl="true"
               android:theme="@android:style/Theme.Material.Light.NoActionBar">
-              <activity android:name=".MainActivity" android:exported="true">
-                <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+              <activity
+                android:name=".MainActivity"
+                android:exported="true">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN" />
+                  <category android:name="android.intent.category.LAUNCHER" />
+                </intent-filter>
               </activity>
-              <receiver android:name=".AuraWidgetReceiver" android:label="Aura 4x1 Bar" android:exported="true">
+              <receiver
+                android:name=".AuraWidgetReceiver"
+                android:label="Aura 4x1 Bar"
+                android:exported="true">
                 <intent-filter>
                   <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                   <action android:name="com.aura.mindfulhabits.ACTION_TOGGLE_HABIT" />
                   <action android:name="com.aura.mindfulhabits.ACTION_NEXT_QUOTE" />
                 </intent-filter>
-                <meta-data android:name="android.appwidget.provider" android:resource="@xml/aura_widget_info" />
+                <meta-data
+                  android:name="android.appwidget.provider"
+                  android:resource="@xml/aura_widget_info" />
               </receiver>
             </application>
           </manifest>
-          EOF
+          """)
 
-          cat << 'EOF' > app/src/main/res/xml/aura_widget_info.xml
+          write_file("app/src/main/res/xml/aura_widget_info.xml", """
           <?xml version="1.0" encoding="utf-8"?>
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
             android:minWidth="250dp"
@@ -114,9 +148,9 @@ jobs:
             android:updatePeriodMillis="1800000"
             android:resizeMode="horizontal|vertical"
             android:widgetCategory="home_screen" />
-          EOF
+          """)
 
-          cat << 'EOF' > app/src/main/res/drawable/bg_widget_shell.xml
+          write_file("app/src/main/res/drawable/bg_widget_shell.xml", """
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
             <gradient
               android:startColor="#F5F9FC"
@@ -126,205 +160,122 @@ jobs:
             <corners android:radius="22dp" />
             <stroke android:width="1dp" android:color="#E6EEF5" />
           </shape>
-          EOF
+          """)
 
-          cat << 'EOF' > app/src/main/res/drawable/bg_cloud_btn.xml
+          write_file("app/src/main/res/drawable/bg_cloud_btn.xml", """
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
             <solid android:color="#E3F2FA" />
             <corners android:radius="13dp" />
           </shape>
-          EOF
+          """)
 
-          cat << 'EOF' > app/src/main/res/drawable/bg_badge_soft.xml
+          write_file("app/src/main/res/drawable/bg_badge_soft.xml", """
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
             <solid android:color="#E3F6EE" />
             <corners android:radius="10dp" />
           </shape>
-          EOF
+          """)
 
-          cat << 'EOF' > app/src/main/res/drawable/bg_pill_mist.xml
+          write_file("app/src/main/res/drawable/bg_pill_mist.xml", """
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
             <solid android:color="#FFFFFF" />
             <corners android:radius="13dp" />
             <stroke android:width="1dp" android:color="#EBF1F6" />
           </shape>
-          EOF
+          """)
 
-          cat << 'EOF' > app/src/main/res/drawable/bg_pill_mint.xml
+          write_file("app/src/main/res/drawable/bg_pill_mint.xml", """
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
             <solid android:color="#DCF5EA" />
             <corners android:radius="13dp" />
           </shape>
-          EOF
+          """)
 
-          cat << 'EOF' > app/src/main/res/drawable/bg_pill_sky.xml
+          write_file("app/src/main/res/drawable/bg_pill_sky.xml", """
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
             <solid android:color="#DFEFFA" />
             <corners android:radius="13dp" />
           </shape>
-          EOF
+          """)
 
-          cat << 'EOF' > app/src/main/res/drawable/bg_pill_lavender.xml
+          write_file("app/src/main/res/drawable/bg_pill_lavender.xml", """
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
             <solid android:color="#ECE8FA" />
             <corners android:radius="13dp" />
           </shape>
-          EOF
+          """)
 
-          # יצירת פריסת הווידג'ט 4x1 עם 25 כפתורי הרגלים מובנים לגלילה חלקה בלי קריסות
-          python3 - << 'PY'
           pills = []
           for i in range(25):
-              pills.append(f'''
-                <TextView
-                  android:id="@+id/habit_pill_{i}"
-                  android:layout_width="wrap_content"
-                  android:layout_height="34dp"
-                  android:layout_marginRight="5dp"
-                  android:background="@drawable/bg_pill_mist"
-                  android:gravity="center_vertical"
-                  android:paddingLeft="10dp"
-                  android:paddingRight="10dp"
-                  android:maxLines="1"
-                  android:text="🌿 Habit"
-                  android:textColor="#334155"
-                  android:textSize="11sp"
-                  android:visibility="gone" />''')
+              pills.append(
+                  f'<TextView android:id="@+id/habit_pill_{i}" android:layout_width="wrap_content" '
+                  f'android:layout_height="34dp" android:layout_marginRight="5dp" '
+                  f'android:background="@drawable/bg_pill_mist" android:gravity="center_vertical" '
+                  f'android:paddingLeft="10dp" android:paddingRight="10dp" android:maxLines="1" '
+                  f'android:text="Habit" android:textColor="#334155" android:textSize="11sp" '
+                  f'android:visibility="gone" />'
+              )
 
-          xml = f'''<?xml version="1.0" encoding="utf-8"?>
-          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:gravity="center_vertical"
-            android:background="@drawable/bg_widget_shell"
-            android:paddingLeft="11dp"
-            android:paddingRight="11dp"
-            android:paddingTop="7dp"
-            android:paddingBottom="7dp">
+          widget_xml = (
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" '
+              'android:layout_width="match_parent" android:layout_height="match_parent" '
+              'android:orientation="vertical" android:gravity="center_vertical" '
+              'android:background="@drawable/bg_widget_shell" android:paddingLeft="11dp" '
+              'android:paddingRight="11dp" android:paddingTop="7dp" android:paddingBottom="7dp">'
+              '<LinearLayout android:id="@+id/widget_quote_row" android:layout_width="match_parent" '
+              'android:layout_height="wrap_content" android:orientation="horizontal" '
+              'android:gravity="center_vertical">'
+              '<TextView android:id="@+id/widget_quote_text" android:layout_width="0dp" '
+              'android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" '
+              'android:ellipsize="end" android:text="Small steps every day" '
+              'android:textColor="#475569" android:textSize="11sp" />'
+              '<TextView android:id="@+id/widget_percent_badge" android:layout_width="wrap_content" '
+              'android:layout_height="wrap_content" android:layout_marginLeft="6dp" '
+              'android:background="@drawable/bg_badge_soft" android:paddingLeft="7dp" '
+              'android:paddingRight="7dp" android:paddingTop="2dp" android:paddingBottom="2dp" '
+              'android:text="0%" android:textColor="#1E293B" android:textSize="10sp" '
+              'android:textStyle="bold" /></LinearLayout>'
+              '<LinearLayout android:layout_width="match_parent" android:layout_height="36dp" '
+              'android:layout_marginTop="5dp" android:orientation="horizontal" '
+              'android:gravity="center_vertical">'
+              '<TextView android:id="@+id/widget_cloud_btn" android:layout_width="36dp" '
+              'android:layout_height="36dp" android:background="@drawable/bg_cloud_btn" '
+              'android:gravity="center" android:text="☁️" android:textSize="16sp" />'
+              '<HorizontalScrollView android:layout_width="0dp" android:layout_height="match_parent" '
+              'android:layout_weight="1" android:layout_marginLeft="5dp" android:scrollbars="none" '
+              'android:overScrollMode="never">'
+              '<LinearLayout android:id="@+id/widget_habits_container" android:layout_width="wrap_content" '
+              'android:layout_height="match_parent" android:orientation="horizontal" '
+              'android:gravity="center_vertical">' + "".join(pills) +
+              '</LinearLayout></HorizontalScrollView></LinearLayout></LinearLayout>'
+          )
+          write_file("app/src/main/res/layout/aura_widget_layout.xml", widget_xml)
 
-            <LinearLayout
-              android:id="@+id/widget_quote_row"
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              android:orientation="horizontal"
-              android:gravity="center_vertical">
-
-              <TextView
-                android:id="@+id/widget_quote_text"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:text="✨ Small steps every day"
-                android:textColor="#475569"
-                android:textSize="11sp" />
-
-              <TextView
-                android:id="@+id/widget_percent_badge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="6dp"
-                android:background="@drawable/bg_badge_soft"
-                android:paddingLeft="7dp"
-                android:paddingRight="7dp"
-                android:paddingTop="2dp"
-                android:paddingBottom="2dp"
-                android:text="0%"
-                android:textColor="#1E293B"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-            </LinearLayout>
-
-            <LinearLayout
-              android:layout_width="match_parent"
-              android:layout_height="36dp"
-              android:layout_marginTop="5dp"
-              android:orientation="horizontal"
-              android:gravity="center_vertical">
-
-              <TextView
-                android:id="@+id/widget_cloud_btn"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_cloud_btn"
-                android:gravity="center"
-                android:text="☁️"
-                android:textSize="16sp" />
-
-              <HorizontalScrollView
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginLeft="5dp"
-                android:scrollbars="none"
-                android:overScrollMode="never">
-
-                <LinearLayout
-                  android:id="@+id/widget_habits_container"
-                  android:layout_width="wrap_content"
-                  android:layout_height="match_parent"
-                  android:orientation="horizontal"
-                  android:gravity="center_vertical">
-                  {"".join(pills)}
-                </LinearLayout>
-              </HorizontalScrollView>
-            </LinearLayout>
-          </LinearLayout>'''
-
-          with open("app/src/main/res/layout/aura_widget_layout.xml", "w") as f:
-              f.write(xml)
-          PY
-
-          # אייקון אפליקציה: רקע כמעט שקוף, הילה (Aura) רכה בתכלת וסגול, וענן לבן נקי במרכז
-          cat << 'EOF' > app/src/main/res/drawable/ic_aura_app.xml
+          write_file("app/src/main/res/drawable/ic_aura_app.xml", """
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
-            xmlns:aapt="http://schemas.android.com/aapt"
             android:width="108dp"
             android:height="108dp"
             android:viewportWidth="108"
             android:viewportHeight="108">
-
-            <!-- רקע שקוף-עדין כמעט לגמרי -->
             <path
               android:fillColor="#14F8FAFC"
               android:pathData="M0,0h108v108h-108z" />
-
-            <!-- הילה חיצונית רכה בתכלת-סגול (Aura Glow) -->
-            <path android:pathData="M54,16A38,38 0 1,1 53.99,16Z">
-              <aapt:attr name="android:fillColor">
-                <gradient
-                  android:type="radial"
-                  android:centerX="54"
-                  android:centerY="54"
-                  android:gradientRadius="38"
-                  android:startColor="#88DDD6FE"
-                  android:centerColor="#66BAE6FD"
-                  android:endColor="#00BAE6FD" />
-              </aapt:attr>
-            </path>
-
-            <!-- הילה פנימית מרוכזת סביב הענן בגווני לבנדר ותכלת -->
-            <path android:pathData="M54,26A28,28 0 1,1 53.99,26Z">
-              <aapt:attr name="android:fillColor">
-                <gradient
-                  android:type="linear"
-                  android:startX="30"
-                  android:y="34"
-                  android:endX="78"
-                  android:endY="74"
-                  android:startColor="#99BAE6FD"
-                  android:endColor="#99DDD6FE" />
-              </aapt:attr>
-            </path>
-
-            <!-- הענן הלבן הנקי במרכז -->
+            <path
+              android:fillColor="#44DDD6FE"
+              android:pathData="M54,14A40,40 0 1,1 53.99,14Z" />
+            <path
+              android:fillColor="#66BAE6FD"
+              android:pathData="M54,23A31,31 0 1,1 53.99,23Z" />
+            <path
+              android:fillColor="#88E9D5FF"
+              android:pathData="M61,32A23,23 0 1,1 60.99,32Z" />
             <path
               android:fillColor="#FFFFFF"
               android:pathData="M39,65c-5.8,0 -10.5,-4.7 -10.5,-10.5 0,-5.3 4,-9.7 9.2,-10.4C40,38.4 45.7,34.4 52.4,34.4c8.5,0 15.4,6.9 15.4,15.4 0,0.5 0,1.1 -0.1,1.6 4.5,1.1 8,5.2 8,10 0,5.7 -4.6,10.3 -10.3,10.3H39z" />
           </vector>
-          EOF
+          """)
+          PY
 
       - name: Build Debug APK
         run: gradle assembleDebug
