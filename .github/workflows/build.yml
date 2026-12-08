@@ -26,7 +26,7 @@ jobs:
 
       - name: Generate Project Files
         run: |
-          mkdir -p app/src/main/java/com/aura/mindfulhabits app/src/main/res/xml app/src/main/res/drawable app/src/main/assets
+          mkdir -p app/src/main/java/com/aura/mindfulhabits app/src/main/res/xml app/src/main/res/drawable app/src/main/res/mipmap-anydpi-v26 app/src/main/assets
           cp MainActivity.kt app/src/main/java/com/aura/mindfulhabits/MainActivity.kt
           cp index.html app/src/main/assets/index.html
 
@@ -88,13 +88,23 @@ jobs:
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <uses-permission android:name="android.permission.INTERNET" />
             <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-            <application android:allowBackup="true" android:label="Aura" android:supportsRtl="true" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+            <application
+              android:allowBackup="true"
+              android:label="Aura"
+              android:icon="@drawable/ic_aura_app"
+              android:roundIcon="@drawable/ic_aura_app"
+              android:supportsRtl="true"
+              android:theme="@android:style/Theme.Material.Light.NoActionBar">
               <activity android:name=".MainActivity" android:exported="true">
                 <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
               </activity>
-              <receiver android:name=".AuraWidgetReceiver" android:exported="true">
+              <receiver android:name=".AuraWidgetReceiver" android:label="Aura Widget (Medium)" android:exported="true">
                 <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
                 <meta-data android:name="android.appwidget.provider" android:resource="@xml/aura_widget_info" />
+              </receiver>
+              <receiver android:name=".AuraMiniWidgetReceiver" android:label="Aura Mini Widget (Small)" android:exported="true">
+                <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+                <meta-data android:name="android.appwidget.provider" android:resource="@xml/aura_mini_widget_info" />
               </receiver>
             </application>
           </manifest>
@@ -104,6 +114,13 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
             android:minWidth="250dp" android:minHeight="110dp" android:updatePeriodMillis="1800000"
+            android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen" />
+          EOF
+
+          cat << 'EOF' > app/src/main/res/xml/aura_mini_widget_info.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+            android:minWidth="110dp" android:minHeight="110dp" android:updatePeriodMillis="1800000"
             android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen" />
           EOF
 
@@ -125,11 +142,8 @@ jobs:
           </vector>
           EOF
 
-      - name: Initialize Gradle Wrapper
-        run: gradle wrapper --gradle-version 8.7
-
       - name: Build Debug APK
-        run: ./gradlew assembleDebug
+        run: gradle assembleDebug
 
       - name: Upload Ready-to-Install APK
         uses: actions/upload-artifact@v4
