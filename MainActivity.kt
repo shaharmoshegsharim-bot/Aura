@@ -39,7 +39,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.json.JSONArray
-import org.json.JSONObject
 
 object AuraSyncStore {
     private const val PREFS = "aura_widget_sync"
@@ -101,15 +100,46 @@ class AuraHomeWidget : GlanceAppWidget() {
     }
 }
 
+class AuraMiniHomeWidget : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Single
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val items = AuraSyncStore.load(context)
+        val pct = (items.count { it.third > 0 } * 100) / items.size.coerceAtLeast(1)
+        provideContent {
+            Column(GlanceModifier.fillMaxSize().background(ColorProvider(Color(0xFFF0F9FF))).cornerRadius(22.dp).padding(10.dp)) {
+                Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    GlanceText("🫧 Aura", style = GlanceTextStyle(ColorProvider(Color(0xFF1E293B)), 13.sp))
+                    Spacer(GlanceModifier.defaultWeight())
+                    GlanceText("$pct%", style = GlanceTextStyle(ColorProvider(Color(0xFF0284C7)), 12.sp))
+                }
+                Spacer(modifier = GlanceModifier.height(6.dp))
+                items.take(2).forEach { (hId, label, p) ->
+                    val bg = if (p > 0) Color(0xFFA7F3D0) else Color.White
+                    val shortEmoji = label.split(" ").firstOrNull() ?: "🌿"
+                    Row(
+                        GlanceModifier.fillMaxWidth().padding(vertical = 2.dp).background(ColorProvider(bg)).cornerRadius(10.dp).padding(horizontal = 8.dp, vertical = 5.dp)
+                            .clickable(actionRunCallback<ToggleAction>(actionParametersOf(ActionParameters.Key<String>("id") to hId))),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        GlanceText("$shortEmoji ${if (p > 0) "✓" else "○"}", style = GlanceTextStyle(ColorProvider(Color(0xFF1E293B)), 12.sp), maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
+}
+
 class ToggleAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val id = parameters[ActionParameters.Key<String>("id")] ?: return
         AuraSyncStore.toggle(context, id)
         AuraHomeWidget().updateAll(context)
+        AuraMiniHomeWidget().updateAll(context)
     }
 }
 
 class AuraWidgetReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget = AuraHomeWidget() }
+class AuraMiniWidgetReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget = AuraMiniHomeWidget() }
 
 class MainActivity : ComponentActivity() {
     private var fileCb: ValueCallback<Array<Uri>>? = null
@@ -122,7 +152,10 @@ class MainActivity : ComponentActivity() {
     inner class Bridge {
         @JavascriptInterface fun syncWidget(json: String) {
             AuraSyncStore.save(this@MainActivity, json)
-            CoroutineScope(Dispatchers.Main).launch { AuraHomeWidget().updateAll(this@MainActivity) }
+            CoroutineScope(Dispatchers.Main).launch {
+                AuraHomeWidget().updateAll(this@MainActivity)
+                AuraMiniHomeWidget().updateAll(this@MainActivity)
+            }
         }
         @JavascriptInterface fun consumeWidgetToggle(): String {
             val p = getSharedPreferences("aura_widget_sync", 0)
