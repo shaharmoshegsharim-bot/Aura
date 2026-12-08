@@ -34,7 +34,7 @@ data class WidgetHabitItem(
 )
 
 object AuraSyncStore {
-    private const val PREFS = "aura_widget_sync_v6"
+    private const val PREFS = "aura_widget_sync_v7"
 
     private val MOTIVATIONAL_QUOTES = listOf(
         "Small steps every day build who you are becoming",
@@ -150,31 +150,13 @@ class AuraWidgetReceiver : AppWidgetProvider() {
         }
     }
 
-    override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
-        when (intent.action) {
-            ACTION_TOGGLE_HABIT -> {
-                val habitId = intent.getStringExtra(EXTRA_HABIT_ID) ?: return
-                AuraSyncStore.toggleHabitFromWidget(context, habitId)
-                refreshAllWidgets(context)
-            }
-            ACTION_NEXT_QUOTE -> {
-                AuraSyncStore.nextQuote(context)
-                refreshAllWidgets(context)
-            }
-            ACTION_NEXT_PAGE -> {
-                val total = AuraSyncStore.loadHabits(context).size
-                AuraSyncStore.nextPage(context, total)
-                refreshAllWidgets(context)
-            }
-        }
-    }
-
     companion object {
-        const val ACTION_TOGGLE_HABIT = "com.aura.mindfulhabits.ACTION_TOGGLE_HABIT"
-        const val ACTION_NEXT_QUOTE = "com.aura.mindfulhabits.ACTION_NEXT_QUOTE"
-        const val ACTION_NEXT_PAGE = "com.aura.mindfulhabits.ACTION_NEXT_PAGE"
+        const val EXTRA_WIDGET_CMD = "extra_widget_cmd"
         const val EXTRA_HABIT_ID = "extra_habit_id"
+        const val CMD_TOGGLE = "cmd_toggle"
+        const val CMD_NEXT_QUOTE = "cmd_next_quote"
+        const val CMD_NEXT_PAGE = "cmd_next_page"
+        const val CMD_OPEN_APP = "cmd_open_app"
 
         fun refreshAllWidgets(context: Context) {
             try {
@@ -185,6 +167,23 @@ class AuraWidgetReceiver : AppWidgetProvider() {
                 }
             } catch (e: Exception) {
             }
+        }
+
+        private fun createCmdPendingIntent(context: Context, reqCode: Int, cmd: String, habitId: String? = null): PendingIntent {
+            val intent = Intent(context, MainActivity::class.java).apply {
+                action = "$cmd.req.$reqCode"
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(EXTRA_WIDGET_CMD, cmd)
+                if (habitId != null) {
+                    putExtra(EXTRA_HABIT_ID, habitId)
+                }
+            }
+            return PendingIntent.getActivity(
+                context,
+                reqCode,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
         }
 
         fun updateWidget(context: Context, manager: AppWidgetManager, widgetId: Int) {
@@ -201,25 +200,8 @@ class AuraWidgetReceiver : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_quote_text, quote)
                 views.setTextViewText(R.id.widget_percent_badge, "$pct%")
 
-                val quoteIntent = Intent(context, AuraWidgetReceiver::class.java)
-                quoteIntent.action = ACTION_NEXT_QUOTE
-                val quotePending = PendingIntent.getBroadcast(
-                    context,
-                    1001,
-                    quoteIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-                views.setOnClickPendingIntent(R.id.widget_quote_row, quotePending)
-
-                val openAppIntent = Intent(context, MainActivity::class.java)
-                openAppIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                val openAppPending = PendingIntent.getActivity(
-                    context,
-                    1002,
-                    openAppIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-                views.setOnClickPendingIntent(R.id.widget_cloud_btn, openAppPending)
+                views.setOnClickPendingIntent(R.id.widget_quote_row, createCmdPendingIntent(context, 101, CMD_NEXT_QUOTE))
+                views.setOnClickPendingIntent(R.id.widget_cloud_btn, createCmdPendingIntent(context, 102, CMD_OPEN_APP))
 
                 for (slot in 0 until 4) {
                     val pillId = context.resources.getIdentifier("habit_pill_$slot", "id", context.packageName)
@@ -233,17 +215,7 @@ class AuraWidgetReceiver : AppWidgetProvider() {
 
                         views.setViewVisibility(pillId, View.VISIBLE)
                         views.setTextViewText(pillId, label)
-
-                        val toggleIntent = Intent(context, AuraWidgetReceiver::class.java)
-                        toggleIntent.action = ACTION_TOGGLE_HABIT
-                        toggleIntent.putExtra(EXTRA_HABIT_ID, habit.id)
-                        val togglePending = PendingIntent.getBroadcast(
-                            context,
-                            2000 + slot,
-                            toggleIntent,
-                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                        )
-                        views.setOnClickPendingIntent(pillId, togglePending)
+                        views.setOnClickPendingIntent(pillId, createCmdPendingIntent(context, 200 + slot, CMD_TOGGLE, habit.id))
                     } else {
                         views.setViewVisibility(pillId, View.GONE)
                     }
@@ -253,15 +225,7 @@ class AuraWidgetReceiver : AppWidgetProvider() {
                 if (nextBtnId != 0) {
                     if (allHabits.size > 4) {
                         views.setViewVisibility(nextBtnId, View.VISIBLE)
-                        val nextIntent = Intent(context, AuraWidgetReceiver::class.java)
-                        nextIntent.action = ACTION_NEXT_PAGE
-                        val nextPending = PendingIntent.getBroadcast(
-                            context,
-                            1003,
-                            nextIntent,
-                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                        )
-                        views.setOnClickPendingIntent(nextBtnId, nextPending)
+                        views.setOnClickPendingIntent(nextBtnId, createCmdPendingIntent(context, 103, CMD_NEXT_PAGE))
                     } else {
                         views.setViewVisibility(nextBtnId, View.GONE)
                     }
@@ -330,6 +294,46 @@ class MainActivity : ComponentActivity() {
         }
         setContentView(webView)
         webView.loadUrl("file:///android_asset/index.html")
+        handleWidgetCommand(intent, finishIfBackgroundToggle = false)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleWidgetCommand(intent, finishIfBackgroundToggle = true)
+    }
+
+    private fun handleWidgetCommand(intent: Intent?, finishIfBackgroundToggle: Boolean) {
+        val cmd = intent?.getStringExtra(AuraWidgetReceiver.EXTRA_WIDGET_CMD) ?: return
+        when (cmd) {
+            AuraWidgetReceiver.CMD_TOGGLE -> {
+                val habitId = intent.getStringExtra(AuraWidgetReceiver.EXTRA_HABIT_ID) ?: return
+                AuraSyncStore.toggleHabitFromWidget(this, habitId)
+                AuraWidgetReceiver.refreshAllWidgets(this)
+                if (pageReady) pushPendingWidgetChangesToWeb()
+                if (finishIfBackgroundToggle) {
+                    moveTaskToBack(true)
+                }
+            }
+            AuraWidgetReceiver.CMD_NEXT_QUOTE -> {
+                AuraSyncStore.nextQuote(this)
+                AuraWidgetReceiver.refreshAllWidgets(this)
+                if (finishIfBackgroundToggle) {
+                    moveTaskToBack(true)
+                }
+            }
+            AuraWidgetReceiver.CMD_NEXT_PAGE -> {
+                val total = AuraSyncStore.loadHabits(this).size
+                AuraSyncStore.nextPage(this, total)
+                AuraWidgetReceiver.refreshAllWidgets(this)
+                if (finishIfBackgroundToggle) {
+                    moveTaskToBack(true)
+                }
+            }
+            AuraWidgetReceiver.CMD_OPEN_APP -> {
+                if (pageReady) pushPendingWidgetChangesToWeb()
+            }
+        }
     }
 
     override fun onResume() {
