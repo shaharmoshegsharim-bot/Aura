@@ -1,5 +1,4 @@
 name: Build Aura Android APK Automatically
-
 on:
   push:
     branches: [ "main", "master" ]
