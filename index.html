@@ -165,7 +165,7 @@
             <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">Rhythm & Flexibility</label>
             <div class="grid grid-cols-2 gap-2">
               <button type="button" id="freq-daily-btn" onclick="setNewHabitFreq('daily')" class="py-2.5 px-3 rounded-2xl text-xs font-semibold border-2 border-sky-400 bg-sky-100 text-sky-900 shadow-sm transition">☀️ Every Day</button>
-              <button type="button" id="freq-weekly-btn" onclick="setNewHabitFreq('weekly')" class="py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition">🌊 Flexible Weekly (1x/wk)</button>
+              <button type="button" id="freq-weekly-btn" onclick="setNewHabitFreq('weekly')" class="py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition">🌊 Flexible Weekly (Sun–Sat)</button>
             </div>
             <p id="freq-helper-text" class="text-[11px] text-slate-500 mt-1.5">Expected every day.</p>
           </div>
@@ -250,7 +250,6 @@
           Add as many daily reminders as you like (morning, afternoon, evening). Each one stays active without replacing the others.
         </p>
 
-        <!-- Add New Reminder Row -->
         <div class="p-3.5 rounded-2xl bg-sky-50/80 border border-sky-100 space-y-2.5">
           <div class="flex items-center gap-2">
             <input id="new-reminder-time" type="time" value="09:00" class="bg-white rounded-xl px-3 py-2 text-xs font-bold text-slate-800 border border-sky-200 focus:outline-none shrink-0" />
@@ -259,7 +258,6 @@
           <button onclick="addReminderItem()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition">+ Add Reminder ✨</button>
         </div>
 
-        <!-- Saved Reminders List -->
         <div id="reminders-list" class="space-y-2"></div>
 
         <button onclick="testReminderNotificationNow()" class="w-full py-2.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">Test Alert Now 🔔</button>
@@ -271,14 +269,21 @@
 
   <script>
     const STORAGE_KEY = 'aura_sanctuary_state_v7';
-    function getTodayIso() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const d = String(now.getDate()).padStart(2, '0');
+
+    // Always format Date objects using LOCAL calendar year/month/day (never UTC shift!)
+    function toLocalIso(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
       return `${y}-${m}-${d}`;
     }
-    const TODAY_ISO = getTodayIso();
+
+    function parseLocalDate(isoDate) {
+      const [y, m, d] = isoDate.split('-').map(Number);
+      return new Date(y, m - 1, d, 12, 0, 0);
+    }
+
+    const TODAY_ISO = toLocalIso(new Date());
 
     const QUOTES = [
       "Small steps every day build the person you are becoming. ☁️",
@@ -295,9 +300,8 @@
       const logs = {};
       const now = new Date();
       for (let i = 1; i <= 45; i++) {
-        const d = new Date(now);
-        d.setDate(now.getDate() - i);
-        const iso = d.toISOString().split('T')[0];
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 12, 0, 0);
+        const iso = toLocalIso(d);
         const dow = d.getDay();
         const h1Pct = dow === 2 ? (i % 2 === 0 ? 0 : 25) : (i % 5 === 0 ? 60 : 100);
         const h2Pct = i % 3 === 0 ? 100 : (i % 4 === 0 ? 30 : 0);
@@ -322,15 +326,11 @@
     let triggeredReminderKeys = {};
     let activeQuoteIndex = getDailyRotatingQuoteIndex();
 
-    // Sunday-to-Saturday week key (identifies every week by its Sunday start date)
+    // Sunday-to-Saturday week key using local calendar dates
     function getWeekKey(isoDate) {
-      const d = new Date(isoDate + 'T12:00:00');
-      const sunday = new Date(d);
-      sunday.setDate(d.getDate() - d.getDay()); // getDay(): 0 = Sunday, 6 = Saturday
-      const y = sunday.getFullYear();
-      const m = String(sunday.getMonth() + 1).padStart(2, '0');
-      const day = String(sunday.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
+      const d = parseLocalDate(isoDate);
+      const sunday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay(), 12, 0, 0);
+      return toLocalIso(sunday);
     }
 
     function getWeeklyMaxPercent(habitId, isoDate) {
@@ -678,9 +678,8 @@
       if (habit && habit.frequency === 'weekly') {
         let weekStreak = 0;
         for (let w = 0; w < 52; w++) {
-          const d = new Date(now);
-          d.setDate(now.getDate() - w * 7);
-          const iso = d.toISOString().split('T')[0];
+          const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - w * 7, 12, 0, 0);
+          const iso = toLocalIso(d);
           if (isWeeklyHabitMetForWeek(habitId, iso)) weekStreak++;
           else if (w > 0) break;
         }
@@ -688,9 +687,8 @@
       }
       let streak = 0;
       for (let i = 0; i < 365; i++) {
-        const d = new Date(now);
-        d.setDate(now.getDate() - i);
-        const iso = d.toISOString().split('T')[0];
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 12, 0, 0);
+        const iso = toLocalIso(d);
         const log = state.logs[`${habitId}_${iso}`];
         if (log && log.percent > 0) streak++;
         else if (i > 0) break;
@@ -720,9 +718,8 @@
       let activeDaysCount = 0;
 
       for (let i = 0; i < 30; i++) {
-        const d = new Date(now);
-        d.setDate(now.getDate() - i);
-        const iso = d.toISOString().split('T')[0];
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 12, 0, 0);
+        const iso = toLocalIso(d);
         const dow = d.getDay();
 
         let daySum = 0;
@@ -773,9 +770,8 @@
         .map(h => {
           if (h.frequency === 'weekly') {
             const weeksMet = [0, 7, 14, 21].filter(offset => {
-              const wd = new Date(now);
-              wd.setDate(now.getDate() - offset);
-              return isWeeklyHabitMetForWeek(h.id, wd.toISOString().split('T')[0]);
+              const wd = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset, 12, 0, 0);
+              return isWeeklyHabitMetForWeek(h.id, toLocalIso(wd));
             }).length;
             return { habit: h, avg: Math.round((weeksMet / 4) * 100), label: `${weeksMet}/4 wks` };
           }
@@ -1125,6 +1121,7 @@
       const currentYear = now.getFullYear();
       const currentMonth = now.getMonth();
       const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      // Sunday = 0, Monday = 1, ..., Saturday = 6
       const firstDayOfWeek = new Date(currentYear, currentMonth, 1).getDay();
       const monthLabel = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
       const weekHeaders = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -1135,8 +1132,8 @@
         monthGridHtml += `<div class="aspect-square rounded-xl bg-transparent"></div>`;
       }
       for (let day = 1; day <= daysInMonth; day++) {
-        const d = new Date(currentYear, currentMonth, day);
-        const iso = d.toISOString().split('T')[0];
+        const d = new Date(currentYear, currentMonth, day, 12, 0, 0);
+        const iso = toLocalIso(d);
         const pct = getDayAverageOrHabitPercent(iso);
         const isToday = iso === TODAY_ISO;
         const selectedHabitObj = selectedInsightsHabitId !== 'all' ? state.habits.find(x => x.id === selectedInsightsHabitId) : null;
@@ -1151,8 +1148,8 @@
 
       let yearPixelsHtml = '';
       for (let i = 364; i >= 0; i--) {
-        const d = new Date(now); d.setDate(now.getDate() - i);
-        const pct = getDayAverageOrHabitPercent(d.toISOString().split('T')[0]);
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 12, 0, 0);
+        const pct = getDayAverageOrHabitPercent(toLocalIso(d));
         yearPixelsHtml += `<div style="background-color: ${getColorForPercent(pct)};" class="w-2.5 h-2.5 rounded-[3px]"></div>`;
       }
       const filterPills = [
