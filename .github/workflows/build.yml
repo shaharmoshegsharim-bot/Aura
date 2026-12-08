@@ -12,12 +12,12 @@ uses: actions/checkout@v4
 ​- name: Set up JDK 17
 uses: actions/setup-java@v4
 with:
-java-version: '17'
-distribution: 'temurin'
+java-version: "17"
+distribution: "temurin"
 ​- name: Setup Gradle
 uses: gradle/actions/setup-gradle@v4
 with:
-gradle-version: '8.7'
+gradle-version: "8.7"
 ​- name: Generate Project Files
 run: |
 mkdir -p app/src/main/java/com/aura/mindfulhabits app/src/main/res/xml app/src/main/res/drawable app/src/main/assets
@@ -60,9 +60,16 @@ targetSdk = 35
 versionCode = 1
 versionName = "1.0"
 }
-compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-kotlinOptions { jvmTarget = "17" }
-buildFeatures { compose = true }
+compileOptions {
+sourceCompatibility = JavaVersion.VERSION_17
+targetCompatibility = JavaVersion.VERSION_17
+}
+kotlinOptions {
+jvmTarget = "17"
+}
+buildFeatures {
+compose = true
+}
 }
 dependencies {
 implementation("androidx.core:core-ktx:1.13.1")
@@ -100,10 +107,15 @@ EOF
 <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 <application android:allowBackup="true" android:label="Aura" android:icon="@drawable/aura_app_icon" android:roundIcon="@drawable/aura_app_icon" android:supportsRtl="true" android:theme="@android:style/Theme.Material.Light.NoActionBar">
 <activity android:name=".MainActivity" android:exported="true">
-<intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+<intent-filter>
+<action android:name="android.intent.action.MAIN" />
+<category android:name="android.intent.category.LAUNCHER" />
+</intent-filter>
 </activity>
 <receiver android:name=".AuraWidgetReceiver" android:exported="true">
-<intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+<intent-filter>
+<action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+</intent-filter>
 <meta-data android:name="android.appwidget.provider" android:resource="@xml/aura_widget_info" />
 </receiver>
 </application>
