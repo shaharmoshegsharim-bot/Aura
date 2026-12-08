@@ -24,9 +24,7 @@ html
     }
   </script>
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
     html, body {
       margin: 0;
       padding: 0;
@@ -180,6 +178,18 @@ html
       </div>
     </div>
 
+    <!-- Brain Dump Long-Press Action Menu Modal -->
+    <div id="note-actions-modal" class="hidden fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-50 flex items-end justify-center p-4">
+      <div class="bg-white/95 backdrop-blur-xl w-full rounded-[32px] p-6 shadow-cloud-lg border border-white pop-in space-y-3">
+        <div class="flex items-center justify-between mb-1">
+          <h3 class="font-bold text-base text-slate-800">🗒️ Note Options</h3>
+          <button onclick="closeModal('note-actions-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm">✕</button>
+        </div>
+        <button onclick="triggerEditFromMenu()" class="w-full py-3.5 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold transition">✏️ Edit Note</button>
+        <button onclick="triggerDeleteFromMenu()" class="w-full py-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">🗑️ Delete Note</button>
+      </div>
+    </div>
+
     <!-- Edit Brain Dump Modal -->
     <div id="edit-note-modal" class="hidden fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-50 flex items-end justify-center p-4">
       <div class="bg-white/95 backdrop-blur-xl w-full rounded-[32px] p-6 shadow-cloud-lg border border-white pop-in space-y-4">
@@ -199,6 +209,19 @@ html
         </div>
         <textarea id="edit-note-text" rows="4" dir="auto" class="w-full lined-paper rounded-2xl border border-slate-200 px-3 text-xs text-slate-700 focus:outline-none"></textarea>
         <button onclick="saveEditedBrainDump()" class="w-full py-3 rounded-2xl bg-slate-800 text-white text-xs font-semibold shadow-sm">Save Note Changes ✨</button>
+      </div>
+    </div>
+
+    <!-- Confirm Delete Vision Image Modal -->
+    <div id="confirm-vision-delete-modal" class="hidden fixed inset-0 bg-slate-900/30 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-white/95 backdrop-blur-xl w-full rounded-[32px] p-6 shadow-cloud-lg border border-white pop-in space-y-4 text-center">
+        <div class="text-2xl">🖼️</div>
+        <h3 class="font-bold text-base text-slate-800">Remove from Vision Board?</h3>
+        <p class="text-xs text-slate-500 leading-relaxed">Are you sure you want to remove this inspiration photo from your habit world?</p>
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button onclick="closeModal('confirm-vision-delete-modal')" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Keep Photo</button>
+          <button onclick="confirmRemoveVisionImage()" class="py-3 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold transition">Yes, Remove</button>
+        </div>
       </div>
     </div>
 
@@ -241,13 +264,17 @@ html
   </div>
 
   <script>
-    const STORAGE_KEY = 'aura_sanctuary_state_v4';
+    const STORAGE_KEY = 'aura_sanctuary_state_v6';
     const TODAY_ISO = new Date().toISOString().split('T')[0];
     const QUOTES = [
       "Small steps every day build the person you are becoming. ☁️",
       "Consistency is gentleness, not perfection. 🌿",
       "Even 1% today keeps your promise to yourself alive. ✨",
-      "Breathe in calm, breathe out pressure. We improve every day. 🩵"
+      "Breathe in calm, breathe out pressure. We improve every day. 🩵",
+      "Your mini version is your secret superpower on busy days. 🫧",
+      "Showing up softly still counts as showing up. 🌸",
+      "Peaceful routines create a softer, steadier inner world. 🕊️",
+      "One gentle choice at a time is more than enough today. ✨"
     ];
 
     function generateSeedHistory() {
@@ -272,27 +299,63 @@ html
     let selectedJournalGroup = 'all';
     let activeSeekHabitId = null;
     let activeSanctuaryHabitId = null;
+    let pendingDeleteVisionIndex = null;
+    let menuNoteId = null;
     let editingNoteId = null;
     let newHabitFreq = 'daily';
     let reminderIntervalId = null;
     let lastTriggeredReminderMinute = '';
+    let activeQuoteIndex = getDailyRotatingQuoteIndex();
+
+    function getDailyRotatingQuoteIndex() {
+      const pool = state.customQuotes && state.customQuotes.length > 0 ? state.customQuotes : QUOTES;
+      const dayNumber = Math.floor(Date.now() / (1000 * 60 * 60 * 24));
+      return dayNumber % pool.length;
+    }
+
+    function getActiveQuotesPool() {
+      return state.customQuotes && state.customQuotes.length > 0 ? state.customQuotes : QUOTES;
+    }
+
+    function getAdaptiveQuote(dailyProgress) {
+      const pool = getActiveQuotesPool();
+      const baseQuote = pool[activeQuoteIndex % pool.length] || QUOTES[0];
+      if (dailyProgress === 100) {
+        return `${baseQuote} • You hit 100% today — soak in this calm win! 🌿`;
+      }
+      if (dailyProgress > 0) {
+        return `${baseQuote} • Already at ${dailyProgress}% today — momentum is on your side. ✨`;
+      }
+      return baseQuote;
+    }
+
+    function cycleInspirationQuote() {
+      const pool = getActiveQuotesPool();
+      activeQuoteIndex = (activeQuoteIndex + 1) % pool.length;
+      renderTodayTab();
+      showToast('✨ Fresh inspiration');
+    }
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('aura_sanctuary_state_v3');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('aura_sanctuary_state_v5') || localStorage.getItem('aura_sanctuary_state_v4') || localStorage.getItem('aura_sanctuary_state_v3');
         if (raw) {
           const parsed = JSON.parse(raw);
-          parsed.brainDumps = (parsed.brainDumps || []).map(n => ({
+          parsed.habits = Array.isArray(parsed.habits) ? parsed.habits : [];
+          parsed.logs = parsed.logs && typeof parsed.logs === 'object' ? parsed.logs : {};
+          parsed.brainDumps = (Array.isArray(parsed.brainDumps) ? parsed.brainDumps : []).map(n => ({
             ...n,
             group: n.group || 'General',
             habitId: n.habitId || 'general'
           }));
+          parsed.customQuotes = Array.isArray(parsed.customQuotes) && parsed.customQuotes.length > 0 ? parsed.customQuotes : QUOTES.slice();
           parsed.reminderTime = parsed.reminderTime || '20:00';
           return parsed;
         }
       } catch (e) {}
       return {
         reminderTime: '20:00',
+        customQuotes: QUOTES.slice(),
         habits: [
           {
             id: 'h1', icon: '🧘‍♀️', title: 'Workout / אימון בוקר', miniVersion: '1 push-up / שכיבת שמיכה אחת',
@@ -318,6 +381,23 @@ html
           }
         ]
       };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.syncWidget === 'function') {
+          const payload = state.habits.map(h => ({
+            id: h.id,
+            icon: h.icon,
+            title: h.title,
+            percent: state.logs[`${h.id}_${TODAY_ISO}`]?.percent || 0
+          }));
+          window.AndroidBridge.syncWidget(JSON.stringify(payload));
+        }
+      } catch (e) {}
     }
 
     function openReminderModal() {
@@ -368,29 +448,69 @@ html
         }
       }, 20000);
     }
-    }
 
     function checkNativeWidgetToggle() {
-      if (window.AndroidBridge && typeof window.AndroidBridge.consumeWidgetToggle === 'function') {
-        const action = window.AndroidBridge.consumeWidgetToggle();
-        if (action && action.includes(':')) {
-          const [habitId, pctStr] = action.split(':');
-          const pct = parseInt(pctStr, 10) || 0;
-          const key = `${habitId}_${TODAY_ISO}`;
-          state.logs[key] = { habitId, dateIso: TODAY_ISO, percent: pct, note: state.logs[key]?.note || '' };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          renderCurrentTab();
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.consumeWidgetToggle === 'function') {
+          const action = window.AndroidBridge.consumeWidgetToggle();
+          if (action && action.includes(':')) {
+            const [habitId, pctStr] = action.split(':');
+            const pct = parseInt(pctStr, 10) || 0;
+            const key = `${habitId}_${TODAY_ISO}`;
+            state.logs[key] = { habitId, dateIso: TODAY_ISO, percent: pct, note: state.logs[key]?.note || '' };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            renderCurrentTab();
+          }
         }
-      }
+      } catch (e) {}
     }
     window.addEventListener('focus', checkNativeWidgetToggle);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNativeWidgetToggle(); });
 
     function openPinterestForHabit(query) {
-      if (window.AndroidBridge && typeof window.AndroidBridge.openPinterestSearch === 'function') {
-        window.AndroidBridge.openPinterestSearch(query + ' aesthetic inspiration');
-      } else {
-        window.open('https://www.pinterest.com/search/pins/?q=' + encodeURIComponent(query + ' aesthetic'), '_blank');
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.openPinterestSearch === 'function') {
+          window.AndroidBridge.openPinterestSearch(query + ' aesthetic inspiration');
+          return;
+        }
+      } catch (e) {}
+      window.open('https://www.pinterest.com/search/pins/?q=' + encodeURIComponent(query + ' aesthetic'), '_blank');
+    }
+
+    async function resolvePinterestOrImageUrl(rawUrl) {
+      const trimmed = rawUrl.trim();
+      const fallbackImg = 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=400&q=80';
+      if (!trimmed) return fallbackImg;
+      if (/pin\.it|pinterest\.com/i.test(trimmed)) {
+        try {
+          const resp = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(trimmed)}`);
+          if (resp.ok) {
+            const data = await resp.json();
+            const resolved = data?.data?.image?.url || data?.data?.logo?.url;
+            if (resolved) return resolved;
+          }
+        } catch (e) {}
+        return fallbackImg;
+      }
+      return trimmed;
+    }
+
+    async function addPinterestOrLinkImage() {
+      const input = document.getElementById('sanc-pin-input');
+      const raw = input ? input.value.trim() : '';
+      if (!raw || !activeSanctuaryHabitId) {
+        showToast('Paste a Pinterest or image link first 🔗');
+        return;
+      }
+      showToast('✨ Loading inspiration photo...');
+      const finalUrl = await resolvePinterestOrImageUrl(raw);
+      const habit = state.habits.find(item => item.id === activeSanctuaryHabitId);
+      if (habit) {
+        habit.images = habit.images || [];
+        habit.images.push(finalUrl);
+        saveState();
+        openSanctuary(activeSanctuaryHabitId);
+        showToast('📌 Added to Vision Board!');
       }
     }
 
@@ -434,30 +554,83 @@ html
       const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
       const dayTotals = [0, 0, 0, 0, 0, 0, 0];
       const dayMisses = [0, 0, 0, 0, 0, 0, 0];
+      const dayCompletionSum = [0, 0, 0, 0, 0, 0, 0];
       const dailyHabits = state.habits.filter(h => h.frequency === 'daily');
       const now = new Date();
-      for (let i = 1; i <= 30; i++) {
+
+      let totalTrackedSlots = 0;
+      let totalCompletionScore = 0;
+      let activeDaysCount = 0;
+
+      for (let i = 0; i < 30; i++) {
         const d = new Date(now);
         d.setDate(now.getDate() - i);
         const iso = d.toISOString().split('T')[0];
         const dow = d.getDay();
-        dailyHabits.forEach(h => {
-          dayTotals[dow]++;
-          if (!state.logs[`${h.id}_${iso}`] || state.logs[`${h.id}_${iso}`].percent === 0) dayMisses[dow]++;
+
+        let daySum = 0;
+        let dayCount = 0;
+
+        state.habits.forEach(h => {
+          const log = state.logs[`${h.id}_${iso}`];
+          const pct = log ? (log.percent || 0) : 0;
+          daySum += pct;
+          dayCount++;
+          totalTrackedSlots++;
+          totalCompletionScore += pct;
+
+          if (h.frequency === 'daily' && i > 0) {
+            dayTotals[dow]++;
+            if (pct === 0) dayMisses[dow]++;
+          }
         });
+
+        if (daySum > 0) activeDaysCount++;
+        if (dayCount > 0) dayCompletionSum[dow] += (daySum / dayCount);
       }
-      let worstDow = 0, highestMissRate = -1;
+
+      const avgConsistencyPct = totalTrackedSlots > 0 ? Math.round(totalCompletionScore / totalTrackedSlots) : 0;
+
+      let bestDow = 0;
+      let bestAvg = -1;
+      for (let d = 0; d < 7; d++) {
+        if (dayCompletionSum[d] > bestAvg) {
+          bestAvg = dayCompletionSum[d];
+          bestDow = d;
+        }
+      }
+
+      let worstDow = 0;
+      let highestMissRate = -1;
       for (let d = 0; d < 7; d++) {
         if (dayTotals[d] > 0) {
           const rate = dayMisses[d] / dayTotals[d];
-          if (rate > highestMissRate) { highestMissRate = rate; worstDow = d; }
+          if (rate > highestMissRate) {
+            highestMissRate = rate;
+            worstDow = d;
+          }
         }
       }
-      const missPct = Math.round(highestMissRate * 100);
+
+      const missPct = Math.round(Math.max(0, highestMissRate) * 100);
+      const topHabit = state.habits
+        .map(h => {
+          const scores = Object.values(state.logs)
+            .filter(l => l.habitId === h.id)
+            .map(l => l.percent || 0);
+          const avg = scores.length > 0 ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
+          return { habit: h, avg };
+        })
+        .sort((a, b) => b.avg - a.avg)[0];
+
       return {
+        avgConsistencyPct,
+        activeDaysCount,
+        bestDayName: dayNames[bestDow],
+        topHabitText: topHabit ? `${topHabit.habit.icon} ${topHabit.habit.title} (${topHabit.avg}% avg)` : 'No habits yet',
         summaryText: missPct > 15
-          ? `You tend to miss habits most on <b>${dayNames[worstDow]}s</b> (${missPct}% skip rate). Lean on your <b>Mini Version</b> on ${dayNames[worstDow]}s! 🌿`
-          : `Your consistency is glowing across every day of the week! Keep nurturing your mini versions. ✨`
+          ? `Over the last 30 days, your average flow is <b>${avgConsistencyPct}%</b> across <b>${activeDaysCount} active days</b>. Your strongest day is <b>${dayNames[bestDow]}</b>, while <b>${dayNames[worstDow]}s</b> have a <b>${missPct}%</b> skip rate — lean on your Mini Version then! 🌿`
+          : `Over the last 30 days, your average flow is <b>${avgConsistencyPct}%</b> across <b>${activeDaysCount} active days</b>, with <b>${dayNames[bestDow]}</b> shining brightest! ✨`
       };
     }
 
@@ -481,10 +654,10 @@ html
 
     function renderTodayTab() {
       const main = document.getElementById('main-view');
-      const randomQuote = QUOTES[Math.floor(Math.random() * QUOTES.length)];
       const totalHabits = state.habits.length;
       const sumPct = state.habits.reduce((acc, h) => acc + (state.logs[`${h.id}_${TODAY_ISO}`]?.percent || 0), 0);
       const dailyProgress = totalHabits > 0 ? Math.round(sumPct / totalHabits) : 0;
+      const activeQuote = getAdaptiveQuote(dailyProgress);
       const bestStreak = state.habits.reduce((max, h) => Math.max(max, calculateStreak(h.id)), 0);
       const radius = 26, circumference = 2 * Math.PI * radius;
       const offset = circumference - (dailyProgress / 100) * circumference;
@@ -524,7 +697,11 @@ html
         <div class="p-5 rounded-[32px] bg-gradient-to-br from-white/95 via-sky-50/90 to-indigo-50/90 border border-white shadow-cloud w-full">
           <div class="flex items-center justify-between gap-3">
             <div class="flex-1 min-w-0">
-              <p class="text-[14px] font-semibold text-slate-700 leading-relaxed">"${randomQuote}"</p>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-500">💫 Daily Inspiration</span>
+                <button onclick="cycleInspirationQuote()" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white/90 text-sky-700 border border-sky-100 hover:bg-sky-50 transition">↻ Next</button>
+              </div>
+              <p class="text-[14px] font-semibold text-slate-700 leading-relaxed">"${activeQuote}"</p>
               <div class="flex items-center gap-2 mt-3 text-[11px] font-semibold text-slate-500 flex-wrap">
                 <span class="px-2.5 py-1 rounded-xl bg-amber-50/90 text-amber-700">🔥 Best Streak: ${bestStreak}d</span>
               </div>
@@ -615,9 +792,8 @@ html
              onpointerup="cancelVisionImageHold()"
              onpointercancel="cancelVisionImageHold()"
              onpointerleave="cancelVisionImageHold()"
-             title="Hold to remove image"
              class="relative rounded-2xl overflow-hidden aspect-square bg-sky-50 border border-white shadow-sm cursor-pointer active:scale-95 transition">
-          <img src="${src}" onerror="this.src='https://placehold.co/300x300/E0F2FE/1E293B?text=Vision'" class="w-full h-full object-cover pointer-events-none" />
+          <img src="${src}" onerror="this.src='https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=400&q=80'" class="w-full h-full object-cover pointer-events-none" />
         </div>
       `).join('');
 
@@ -642,12 +818,9 @@ html
               </label>
             </div>
           </div>
-          <p class="text-[10px] text-slate-500 leading-relaxed">
-            Tip: In Pinterest, tap <b>••• → Download image</b> (or screenshot), then tap <b>+ Gallery</b> here to add it directly! Hold any image to remove it.
-          </p>
           <div class="flex items-center gap-2">
-            <input id="sanc-pinterest-url" type="url" placeholder="🔗 Paste image link..." class="flex-1 min-w-0 text-xs bg-slate-50 rounded-xl px-3 py-2 border border-sky-100" />
-            <button onclick="addPinterestImage()" class="px-3 py-2 rounded-xl bg-rose-100 text-rose-800 text-[11px] font-semibold shrink-0">+ Pin</button>
+            <input id="sanc-pin-input" type="url" placeholder="https://pin.it/... or image URL" class="flex-1 text-xs bg-white rounded-xl px-3 py-2 border border-rose-100 focus:outline-none" />
+            <button onclick="addPinterestOrLinkImage()" class="px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-[11px] font-semibold shrink-0 transition">+ Add Pin</button>
           </div>
           <div class="grid grid-cols-3 gap-2.5">${imagesHtml}</div>
         </div>
@@ -665,11 +838,24 @@ html
       event.stopPropagation();
       clearTimeout(visionHoldTimer);
       visionHoldTimer = setTimeout(() => {
-        removeVisionImage(index);
+        pendingDeleteVisionIndex = index;
+        document.getElementById('confirm-vision-delete-modal').classList.remove('hidden');
       }, 480);
     }
     function cancelVisionImageHold() {
       clearTimeout(visionHoldTimer);
+    }
+
+    function confirmRemoveVisionImage() {
+      const habit = state.habits.find(item => item.id === activeSanctuaryHabitId);
+      if (habit && habit.images && pendingDeleteVisionIndex !== null) {
+        habit.images.splice(pendingDeleteVisionIndex, 1);
+        pendingDeleteVisionIndex = null;
+        saveState();
+        closeModal('confirm-vision-delete-modal');
+        openSanctuary(activeSanctuaryHabitId);
+        showToast('🗑️ Photo removed');
+      }
     }
 
     function handleGalleryUpload(event) {
@@ -697,16 +883,6 @@ html
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
-    }
-
-    function removeVisionImage(index) {
-      const habit = state.habits.find(item => item.id === activeSanctuaryHabitId);
-      if (habit && habit.images) {
-        habit.images.splice(index, 1);
-        saveState();
-        openSanctuary(activeSanctuaryHabitId);
-        showToast('🗑️ Image removed');
-      }
     }
 
     function saveSanctuaryChanges() {
@@ -773,8 +949,12 @@ html
       ].join('');
 
       main.innerHTML = `
-        <div class="p-5 rounded-[30px] bg-gradient-to-br from-indigo-100/80 via-sky-50/90 to-purple-50/80 border border-white shadow-cloud">
+        <div class="p-5 rounded-[30px] bg-gradient-to-br from-indigo-100/80 via-sky-50/90 to-purple-50/80 border border-white shadow-cloud space-y-2.5">
           <p class="text-xs text-slate-700 leading-relaxed">${insights.summaryText}</p>
+          <div class="flex items-center justify-between gap-2 pt-1 text-[11px] font-semibold text-slate-700 flex-wrap">
+            <span class="px-2.5 py-1 rounded-xl bg-white/85">🏆 Top Habit: ${insights.topHabitText}</span>
+            <span class="px-2.5 py-1 rounded-xl bg-white/85">☀️ Best Day: ${insights.bestDayName}</span>
+          </div>
         </div>
         <div class="flex items-center gap-2 overflow-x-auto pb-1">${filterPills}</div>
         <div class="p-5 rounded-[30px] glass shadow-cloud space-y-3">
@@ -794,6 +974,28 @@ html
     function setJournalGroup(groupName) {
       selectedJournalGroup = groupName;
       renderJournalTab();
+    }
+
+    let noteHoldTimer = null;
+    function startNoteHold(noteId, event) {
+      clearTimeout(noteHoldTimer);
+      noteHoldTimer = setTimeout(() => {
+        menuNoteId = noteId;
+        document.getElementById('note-actions-modal').classList.remove('hidden');
+      }, 450);
+    }
+    function cancelNoteHold() {
+      clearTimeout(noteHoldTimer);
+    }
+    function triggerEditFromMenu() {
+      const id = menuNoteId;
+      closeModal('note-actions-modal');
+      if (id) openEditBrainDump(id);
+    }
+    function triggerDeleteFromMenu() {
+      const id = menuNoteId;
+      closeModal('note-actions-modal');
+      if (id) deleteBrainDump(id);
     }
 
     function renderJournalTab() {
@@ -822,17 +1024,17 @@ html
           : null;
         const grp = (note.group || 'General').trim() || 'General';
         return `
-          <div class="p-4 rounded-[26px] bg-white/95 border border-white shadow-cloud space-y-2">
+          <div onpointerdown="startNoteHold('${note.id}', event)"
+               onpointerup="cancelNoteHold()"
+               onpointercancel="cancelNoteHold()"
+               onpointerleave="cancelNoteHold()"
+               class="p-4 rounded-[26px] bg-white/95 border border-white shadow-cloud space-y-2 cursor-pointer active:scale-[0.99] transition">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">📁 ${grp}</span>
                 ${linkedHabit ? `<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700">${linkedHabit.icon} ${linkedHabit.title}</span>` : ''}
               </div>
-              <div class="flex items-center gap-2">
-                <span class="text-[10px] text-slate-400">${note.dateIso}</span>
-                <button onclick="openEditBrainDump('${note.id}')" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-sky-100 text-slate-600 text-[11px] font-semibold">Edit</button>
-                <button onclick="deleteBrainDump('${note.id}')" class="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-500 text-[11px] font-semibold">Delete</button>
-              </div>
+              <span class="text-[10px] text-slate-400">${note.dateIso} • Hold to edit/delete</span>
             </div>
             <div class="lined-paper rounded-xl px-3 text-xs text-slate-700 whitespace-pre-wrap" dir="auto">${note.text}</div>
           </div>
