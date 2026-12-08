@@ -116,7 +116,6 @@ jobs:
             android:widgetCategory="home_screen" />
           EOF
 
-          # רקעים מעודנים ורגועים לווידג'ט (Cloud Mist Palette)
           cat << 'EOF' > app/src/main/res/drawable/bg_widget_shell.xml
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
             <gradient
@@ -172,9 +171,27 @@ jobs:
           </shape>
           EOF
 
-          # פריסת הווידג'ט 4x1 עם HorizontalScrollView לגלילה אמיתית לצד
-          cat << 'EOF' > app/src/main/res/layout/aura_widget_layout.xml
-          <?xml version="1.0" encoding="utf-8"?>
+          # יצירת פריסת הווידג'ט 4x1 עם 25 כפתורי הרגלים מובנים לגלילה חלקה בלי קריסות
+          python3 - << 'PY'
+          pills = []
+          for i in range(25):
+              pills.append(f'''
+                <TextView
+                  android:id="@+id/habit_pill_{i}"
+                  android:layout_width="wrap_content"
+                  android:layout_height="34dp"
+                  android:layout_marginRight="5dp"
+                  android:background="@drawable/bg_pill_mist"
+                  android:gravity="center_vertical"
+                  android:paddingLeft="10dp"
+                  android:paddingRight="10dp"
+                  android:maxLines="1"
+                  android:text="🌿 Habit"
+                  android:textColor="#334155"
+                  android:textSize="11sp"
+                  android:visibility="gone" />''')
+
+          xml = f'''<?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -249,54 +266,63 @@ jobs:
                   android:layout_width="wrap_content"
                   android:layout_height="match_parent"
                   android:orientation="horizontal"
-                  android:gravity="center_vertical" />
+                  android:gravity="center_vertical">
+                  {"".join(pills)}
+                </LinearLayout>
               </HorizontalScrollView>
             </LinearLayout>
-          </LinearLayout>
-          EOF
+          </LinearLayout>'''
 
-          cat << 'EOF' > app/src/main/res/layout/aura_widget_habit_pill.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-            android:id="@+id/pill_root"
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:layout_marginRight="5dp"
-            android:background="@drawable/bg_pill_mist"
-            android:gravity="center_vertical"
-            android:paddingLeft="10dp"
-            android:paddingRight="10dp">
+          with open("app/src/main/res/layout/aura_widget_layout.xml", "w") as f:
+              f.write(xml)
+          PY
 
-            <TextView
-              android:id="@+id/pill_text"
-              android:layout_width="wrap_content"
-              android:layout_height="wrap_content"
-              android:maxLines="1"
-              android:text="🌿 Habit"
-              android:textColor="#334155"
-              android:textSize="11sp" />
-          </LinearLayout>
-          EOF
-
-          # אייקון אפליקציה מינימליסטי ורגוע עם שכבות גווני ערפל רכים
+          # אייקון אפליקציה: רקע כמעט שקוף, הילה (Aura) רכה בתכלת וסגול, וענן לבן נקי במרכז
           cat << 'EOF' > app/src/main/res/drawable/ic_aura_app.xml
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
+            xmlns:aapt="http://schemas.android.com/aapt"
             android:width="108dp"
             android:height="108dp"
             android:viewportWidth="108"
             android:viewportHeight="108">
+
+            <!-- רקע שקוף-עדין כמעט לגמרי -->
             <path
-              android:fillColor="#EEF5FA"
-              android:pathData="M0,0h108v108h-108z"/>
+              android:fillColor="#14F8FAFC"
+              android:pathData="M0,0h108v108h-108z" />
+
+            <!-- הילה חיצונית רכה בתכלת-סגול (Aura Glow) -->
+            <path android:pathData="M54,16A38,38 0 1,1 53.99,16Z">
+              <aapt:attr name="android:fillColor">
+                <gradient
+                  android:type="radial"
+                  android:centerX="54"
+                  android:centerY="54"
+                  android:gradientRadius="38"
+                  android:startColor="#88DDD6FE"
+                  android:centerColor="#66BAE6FD"
+                  android:endColor="#00BAE6FD" />
+              </aapt:attr>
+            </path>
+
+            <!-- הילה פנימית מרוכזת סביב הענן בגווני לבנדר ותכלת -->
+            <path android:pathData="M54,26A28,28 0 1,1 53.99,26Z">
+              <aapt:attr name="android:fillColor">
+                <gradient
+                  android:type="linear"
+                  android:startX="30"
+                  android:y="34"
+                  android:endX="78"
+                  android:endY="74"
+                  android:startColor="#99BAE6FD"
+                  android:endColor="#99DDD6FE" />
+              </aapt:attr>
+            </path>
+
+            <!-- הענן הלבן הנקי במרכז -->
             <path
-              android:fillColor="#E3EFF8"
-              android:pathData="M0,62C30,50 76,52 108,66V108H0Z"/>
-            <path
-              android:fillColor="#E7F6F0"
-              android:pathData="M0,78C38,68 72,72 108,82V108H0Z"/>
-            <path
-              android:fillColor="#F9FCFF"
-              android:pathData="M41,62c-5.5,0 -10,-4.5 -10,-10 0,-5.1 3.8,-9.3 8.8,-9.9C42,36.6 47.4,32.8 53.8,32.8c8.1,0 14.6,6.5 14.6,14.6 0,0.5 0,1 -0.1,1.5 4.3,1.1 7.6,4.9 7.6,9.5 0,5.4 -4.4,9.8 -9.8,9.8H41z"/>
+              android:fillColor="#FFFFFF"
+              android:pathData="M39,65c-5.8,0 -10.5,-4.7 -10.5,-10.5 0,-5.3 4,-9.7 9.2,-10.4C40,38.4 45.7,34.4 52.4,34.4c8.5,0 15.4,6.9 15.4,15.4 0,0.5 0,1.1 -0.1,1.6 4.5,1.1 8,5.2 8,10 0,5.7 -4.6,10.3 -10.3,10.3H39z" />
           </vector>
           EOF
 
