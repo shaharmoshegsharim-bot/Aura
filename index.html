@@ -247,7 +247,7 @@
           <button onclick="closeModal('reminder-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm">✕</button>
         </div>
         <p class="text-xs text-slate-500 leading-relaxed">
-          Add as many daily reminders as you like (morning, afternoon, evening). Each one stays active without replacing the others.
+          Add as many daily reminders as you like (morning, afternoon, evening). They ring on your phone even when the app is closed!
         </p>
 
         <div class="p-3.5 rounded-2xl bg-sky-50/80 border border-sky-100 space-y-2.5">
@@ -260,7 +260,7 @@
 
         <div id="reminders-list" class="space-y-2"></div>
 
-        <button onclick="testReminderNotificationNow()" class="w-full py-2.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">Test Alert Now 🔔</button>
+        <button onclick="testReminderNotificationNow()" class="w-full py-2.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">Test Phone Notification Now 🔔</button>
       </div>
     </div>
 
@@ -270,7 +270,6 @@
   <script>
     const STORAGE_KEY = 'aura_sanctuary_state_v7';
 
-    // Always format Date objects using LOCAL calendar year/month/day (never UTC shift!)
     function toLocalIso(dateObj) {
       const y = dateObj.getFullYear();
       const m = String(dateObj.getMonth() + 1).padStart(2, '0');
@@ -326,7 +325,6 @@
     let triggeredReminderKeys = {};
     let activeQuoteIndex = getDailyRotatingQuoteIndex();
 
-    // Sunday-to-Saturday week key using local calendar dates
     function getWeekKey(isoDate) {
       const d = parseLocalDate(isoDate);
       const sunday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay(), 12, 0, 0);
@@ -431,6 +429,14 @@
       };
     }
 
+    function syncRemindersToNative() {
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.syncReminders === 'function') {
+          window.AndroidBridge.syncReminders(JSON.stringify(state.reminders || []));
+        }
+      } catch (e) {}
+    }
+
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -446,6 +452,7 @@
           window.AndroidBridge.syncWidget(JSON.stringify(payload));
         }
       } catch (e) {}
+      syncRemindersToNative();
     }
 
     window.syncFromNativeWidget = function() {
@@ -547,7 +554,7 @@
       if ('Notification' in window && Notification.permission === 'default') {
         try { await Notification.requestPermission(); } catch (e) {}
       }
-      showToast(`🔔 Added reminder at ${timeVal} (${state.reminders.length} total)`);
+      showToast(`🔔 Scheduled on phone for ${timeVal} ✨`);
     }
 
     function toggleReminderItem(id) {
@@ -567,6 +574,12 @@
 
     async function triggerReminderAlert(message) {
       showToast(message);
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.testNotification === 'function') {
+          window.AndroidBridge.testNotification(message);
+          return;
+        }
+      } catch (e) {}
       if ('Notification' in window) {
         try {
           if (Notification.permission === 'default') {
@@ -1121,7 +1134,6 @@
       const currentYear = now.getFullYear();
       const currentMonth = now.getMonth();
       const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-      // Sunday = 0, Monday = 1, ..., Saturday = 6
       const firstDayOfWeek = new Date(currentYear, currentMonth, 1).getDay();
       const monthLabel = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
       const weekHeaders = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
