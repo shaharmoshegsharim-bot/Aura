@@ -355,7 +355,6 @@ jobs:
             <script>
               const STORAGE_KEY = 'aura_sanctuary_state_v7';
               const DAY_SHORT_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-              const DAY_HE_LABELS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
 
               function toLocalIso(dateObj) {
                 const y = dateObj.getFullYear();
@@ -537,6 +536,83 @@ jobs:
                     }
                   ]
                 };
+              }
+
+              function applyRestoredStateObject(parsed) {
+                if (!parsed || typeof parsed !== 'object') return false;
+                state = {
+                  reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [{ id: 'rem_1', time: '20:00', label: 'Evening check-in', enabled: true }],
+                  customQuotes: Array.isArray(parsed.customQuotes) && parsed.customQuotes.length > 0 ? parsed.customQuotes : QUOTES.slice(),
+                  habits: Array.isArray(parsed.habits) ? parsed.habits.map(h => ({
+                    ...h,
+                    daysOfWeek: Array.isArray(h.daysOfWeek) ? h.daysOfWeek : [0,1,2,3,4,5,6]
+                  })) : [],
+                  logs: parsed.logs && typeof parsed.logs === 'object' ? parsed.logs : {},
+                  brainDumps: Array.isArray(parsed.brainDumps) ? parsed.brainDumps.map(n => ({
+                    ...n,
+                    group: n.group || 'General',
+                    habitId: n.habitId || 'general'
+                  })) : []
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                saveState();
+                renderCurrentTab();
+                return true;
+              }
+
+              async function quickBackupToClipboard() {
+                try {
+                  const payload = JSON.stringify(state);
+                  try {
+                    if (window.AndroidBridge && typeof window.AndroidBridge.copyBackupToClipboard === 'function') {
+                      window.AndroidBridge.copyBackupToClipboard(payload);
+                      showToast('☁️ Backup copied');
+                      return;
+                    }
+                  } catch (e) {}
+                  if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(payload);
+                    showToast('☁️ Backup copied');
+                    return;
+                  }
+                  const ta = document.createElement('textarea');
+                  ta.value = payload;
+                  document.body.appendChild(ta);
+                  ta.select();
+                  document.execCommand('copy');
+                  document.body.removeChild(ta);
+                  showToast('☁️ Backup copied');
+                } catch (e) {
+                  showToast('⚠️ Could not copy backup');
+                }
+              }
+
+              async function quickRestoreFromClipboard() {
+                try {
+                  let rawText = '';
+                  try {
+                    if (window.AndroidBridge && typeof window.AndroidBridge.readBackupFromClipboard === 'function') {
+                      rawText = window.AndroidBridge.readBackupFromClipboard() || '';
+                    }
+                  } catch (e) {}
+                  if (!rawText && navigator.clipboard && navigator.clipboard.readText) {
+                    rawText = await navigator.clipboard.readText();
+                  }
+                  const trimmed = (rawText || '').trim();
+                  if (!trimmed) {
+                    showToast('⚠️ Clipboard is empty');
+                    return;
+                  }
+                  const parsed = JSON.parse(trimmed);
+                  if (!Array.isArray(parsed.habits)) {
+                    showToast('⚠️ Invalid backup data');
+                    return;
+                  }
+                  applyRestoredStateObject(parsed);
+                  showToast('✨ Backup restored');
+                } catch (e) {
+                  showToast('⚠️ Paste a valid Aura backup first');
+                }
               }
 
               function syncRemindersToNative() {
@@ -965,7 +1041,7 @@ jobs:
               }
 
               function generateSmartInsights() {
-                const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+                const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
                 const dayTotals = [0, 0, 0, 0, 0, 0, 0];
                 const dayMisses = [0, 0, 0, 0, 0, 0, 0];
                 const dayCompletionSum = [0, 0, 0, 0, 0, 0, 0];
@@ -1082,8 +1158,7 @@ jobs:
 
               function renderTodayTab() {
                 const main = document.getElementById('main-view');
-                const todayHabits = state.habits.filter(h => isHabitScheduledOnDate(h, TODAY_ISO));
-                const activeList = todayHabits.length > 0 ? todayHabits : state.habits;
+                const activeList = state.habits;
                 const totalHabits = activeList.length;
                 const sumPct = activeList.reduce((acc, h) => acc + getHabitEffectiveScoreForDay(h, TODAY_ISO), 0);
                 const dailyProgress = totalHabits > 0 ? Math.round(sumPct / totalHabits) : 0;
@@ -1097,14 +1172,17 @@ jobs:
                   const pct = directLog ? directLog.percent : 0;
                   const isWeekly = h.frequency === 'weekly';
                   const isSpecificDays = h.frequency === 'days';
+                  const scheduledToday = isHabitScheduledOnDate(h, TODAY_ISO);
                   const weeklyDone = isWeekly && isWeeklyHabitMetForWeek(h.id, TODAY_ISO);
                   const isDone = isWeekly ? weeklyDone : (pct > 0);
                   const displayPct = isWeekly ? (pct > 0 ? pct : getWeeklyMaxPercent(h.id, TODAY_ISO)) : pct;
                   const streak = calculateStreak(h.id);
-                  const bgStyle = isDone ? `background-color: ${getColorForPercent(displayPct || 100)};` : 'background-color: rgba(255,255,255,0.9);';
+                  const bgStyle = isDone
+                    ? `background-color: ${getColorForPercent(displayPct || 100)};`
+                    : (isSpecificDays && !scheduledToday ? 'background-color: rgba(255,255,255,0.72);' : 'background-color: rgba(255,255,255,0.9);');
                   const statusText = isWeekly
                     ? (weeklyDone ? `1x/wk Met (${displayPct || 100}%)` : 'Flexible: 1x (Sun–Sat)')
-                    : (isDone ? `Completed (${pct}%)` : 'Tap to complete • Hold for %');
+                    : (isDone ? `Completed (${pct}%)` : (isSpecificDays && !scheduledToday ? `Scheduled: ${formatHabitDaysBadge(h)}` : 'Tap to complete • Hold for %'));
 
                   const badgeHtml = isWeekly
                     ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-sky-600 shrink-0">Sun–Sat 🌊</span>'
@@ -1239,8 +1317,7 @@ jobs:
                   const active = selectedArray.includes(d);
                   return `
                     <button type="button" onclick="${toggleFnName}(${d})" class="py-2 rounded-xl text-[11px] font-bold border transition ${active ? 'bg-indigo-500 text-white border-indigo-500 shadow-sm' : 'bg-white text-slate-600 border-slate-200'}">
-                      <div>${DAY_SHORT_LABELS[d]}</div>
-                      <div class="text-[9px] opacity-80">${DAY_HE_LABELS[d]}</div>
+                      ${DAY_SHORT_LABELS[d]}
                     </button>
                   `;
                 }).join('');
@@ -1296,7 +1373,7 @@ jobs:
                 if (helper) {
                   if (freq === 'daily') helper.textContent = 'Expected every day.';
                   else if (freq === 'weekly') helper.textContent = 'Expected once per week (Sun–Sat) — won’t count as a daily miss.';
-                  else helper.textContent = 'Only appears on your chosen days of the week.';
+                  else helper.textContent = 'Stays visible in Today; highlighted on your chosen days.';
                 }
               }
 
@@ -1622,6 +1699,10 @@ jobs:
                   </div>
                   <div class="flex items-center gap-2 overflow-x-auto pb-1">${groupFilterPills}</div>
                   <div class="space-y-3">${brainDumpsHtml || '<div class="p-5 rounded-3xl glass text-center text-xs text-slate-400">No notes in this group yet ✨</div>'}</div>
+                  <div class="pt-2 flex items-center justify-center gap-3 opacity-35 hover:opacity-80 transition">
+                    <button onclick="quickBackupToClipboard()" class="text-[9px] text-slate-400 px-1.5 py-0.5 rounded">· backup</button>
+                    <button onclick="quickRestoreFromClipboard()" class="text-[9px] text-slate-400 px-1.5 py-0.5 rounded">· restore</button>
+                  </div>
                 `;
               }
 
@@ -1701,7 +1782,7 @@ jobs:
                 if (helper) {
                   if (newHabitFreq === 'daily') helper.textContent = 'Expected every day.';
                   else if (newHabitFreq === 'weekly') helper.textContent = 'Expected once per week (Sun–Sat) — won’t count as a daily miss.';
-                  else helper.textContent = 'Only appears on your chosen days of the week.';
+                  else helper.textContent = 'Stays visible in Today; highlighted on your chosen days.';
                 }
               }
 
@@ -1805,6 +1886,8 @@ jobs:
           import android.appwidget.AppWidgetManager
           import android.appwidget.AppWidgetProvider
           import android.content.BroadcastReceiver
+          import android.content.ClipData
+          import android.content.ClipboardManager
           import android.content.ComponentName
           import android.content.Context
           import android.content.Intent
@@ -2326,6 +2409,32 @@ jobs:
               }
 
               inner class Bridge {
+                  @JavascriptInterface
+                  fun copyBackupToClipboard(jsonText: String) {
+                      runOnUiThread {
+                          try {
+                              val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                              cm.setPrimaryClip(ClipData.newPlainText("Aura Backup", jsonText))
+                          } catch (_: Exception) {
+                          }
+                      }
+                  }
+
+                  @JavascriptInterface
+                  fun readBackupFromClipboard(): String {
+                      return try {
+                          val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                          val clip = cm.primaryClip
+                          if (clip != null && clip.itemCount > 0) {
+                              clip.getItemAt(0).coerceToText(this@MainActivity)?.toString() ?: ""
+                          } else {
+                              ""
+                          }
+                      } catch (_: Exception) {
+                          ""
+                      }
+                  }
+
                   @JavascriptInterface
                   fun syncWidget(json: String) {
                       AuraSyncStore.saveFromApp(this@MainActivity, json)
@@ -2962,8 +3071,8 @@ jobs:
               applicationId = "com.aura.mindfulhabits"
               minSdk = 26
               targetSdk = 35
-              versionCode = 23
-              versionName = "1.22"
+              versionCode = 24
+              versionName = "1.23"
             }
 
             compileOptions {
