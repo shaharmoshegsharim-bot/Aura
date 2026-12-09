@@ -257,7 +257,7 @@ class AuraWidgetReceiver : AppWidgetProvider() {
                         val habit = visibleHabits[slot]
                         val isDone = habit.percent > 0
                         val shortTitle = habit.title.split("/").first().trim().take(9)
-                        val label = "${habit.icon} $shortTitle"
+                        val label = "${habit.icon}$shortTitle"
 
                         views.setViewVisibility(pillId, View.VISIBLE)
                         views.setTextViewText(pillId, label)
