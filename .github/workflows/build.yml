@@ -560,11 +560,4 @@ jobs:
                               notifId = 8888
                           )
                       }
-                  }
-
-                  @JavascriptInterface
-                  fun consumeWidgetToggles(): String {
-                      return AuraSyncStore.consumePendingToggles(this@MainActivity)
-                  }
-
-                  
+ 
