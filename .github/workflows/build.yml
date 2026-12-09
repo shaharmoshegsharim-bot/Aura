@@ -705,6 +705,21 @@ jobs:
                   }
               }
 
+              private fun extractImageUrlFromHtml(html: String): String {
+                  val pinimgRegex = Regex("https://i\\.pinimg\\.com/(?:originals|736x|564x|474x)/[a-zA-Z0-9/_-]+\\.(?:jpg|jpeg|png|webp)", RegexOption.IGNORE_CASE)
+                  val pinMatch = pinimgRegex.find(html)?.value
+                  if (!pinMatch.isNullOrBlank() && !pinMatch.contains("default_open_graph", ignoreCase = true)) {
+                      return pinMatch.replace(Regex("/(236x|474x|564x)/"), "/736x/")
+                  }
+                  val og1 = Regex("property=[\"']og:image[\"'][^>]+content=[\"']([^\"']+)[\"']", RegexOption.IGNORE_CASE).find(html)?.groupValues?.getOrNull(1)
+                  val og2 = Regex("content=[\"']([^\"']+)[\"'][^>]+property=[\"']og:image[\"']", RegexOption.IGNORE_CASE).find(html)?.groupValues?.getOrNull(1)
+                  val ogVal = (og1 ?: og2)?.trim().orEmpty()
+                  if (ogVal.startsWith("http", ignoreCase = true) && !ogVal.contains("default_open_graph", ignoreCase = true)) {
+                      return ogVal.replace(Regex("/(236x|474x|564x)/"), "/736x/")
+                  }
+                  return ""
+              }
+
               private fun resolveSharedPinNative(rawText: String): String {
                   val regex = Regex("https?://[^\\s\"'<>]+", RegexOption.IGNORE_CASE)
                   var urlStr = regex.find(rawText)?.value?.trim() ?: return ""
@@ -715,7 +730,7 @@ jobs:
 
                   try {
                       var currentUrl = urlStr
-                      for (hop in 0 until 5) {
+                      for (hop in 0 until 6) {
                           val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
                               instanceFollowRedirects = false
                               connectTimeout = 5000
@@ -731,9 +746,26 @@ jobs:
                               break
                           }
                       }
-                      urlStr = currentUrl.split("?").first()
+                      val cleanUrl = currentUrl.split("?").first()
 
-                      val pageConn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                      try {
+                          val oembedUrl = "https://www.pinterest.com/oembed.json?url=${java.net.URLEncoder.encode(cleanUrl, "UTF-8")}"
+                          val oConn = (URL(oembedUrl).openConnection() as HttpURLConnection).apply {
+                              connectTimeout = 5000
+                              readTimeout = 5000
+                              setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36")
+                          }
+                          val oJsonText = oConn.inputStream.bufferedReader().use { it.readText() }
+                          oConn.disconnect()
+                          val oObj = JSONObject(oJsonText)
+                          val thumb = oObj.optString("thumbnail_url", "").ifBlank { oObj.optString("url", "") }
+                          if (thumb.startsWith("http", ignoreCase = true) && !thumb.contains("default_open_graph", ignoreCase = true)) {
+                              return thumb.replace(Regex("/(236x|474x|564x)/"), "/736x/")
+                          }
+                      } catch (_: Exception) {
+                      }
+
+                      val pageConn = (URL(cleanUrl).openConnection() as HttpURLConnection).apply {
                           connectTimeout = 6000
                           readTimeout = 6000
                           setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36")
@@ -741,14 +773,13 @@ jobs:
                       val html = pageConn.inputStream.bufferedReader().use { it.readText() }
                       pageConn.disconnect()
 
-                      val pinimgRegex = Regex("https://i\\.pinimg\\.com/(?:originals|736x|564x|474x)/[a-zA-Z0-9/_-]+\\.(?:jpg|jpeg|png|webp)", RegexOption.IGNORE_CASE)
-                      val match = pinimgRegex.find(html)?.value
-                      if (!match.isNullOrBlank()) {
-                          return match.replace(Regex("/(236x|474x|564x)/"), "/736x/")
+                      val extracted = extractImageUrlFromHtml(html)
+                      if (extracted.isNotBlank()) {
+                          return extracted
                       }
                   } catch (_: Exception) {
                   }
-                  return urlStr
+                  return ""
               }
           }
           EOF
@@ -799,8 +830,8 @@ jobs:
               applicationId = "com.aura.mindfulhabits"
               minSdk = 26
               targetSdk = 35
-              versionCode = 18
-              versionName = "1.17"
+              versionCode = 19
+              versionName = "1.18"
             }
 
             compileOptions {
@@ -1079,3 +1110,4 @@ jobs:
         with:
           name: Aura-Mindful-App-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+ 
