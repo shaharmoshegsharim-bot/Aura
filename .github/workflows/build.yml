@@ -70,6 +70,7 @@ jobs:
           import java.io.ByteArrayOutputStream
           import java.net.HttpURLConnection
           import java.net.URL
+          import java.net.URLEncoder
           import java.text.SimpleDateFormat
           import java.util.Calendar
           import java.util.Date
@@ -666,7 +667,7 @@ jobs:
                       val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
                       Thread {
                           val resolved = resolveSharedPinNative(sharedText)
-                          if (resolved.isNotBlank()) {
+                          if (resolved.startsWith("data:image/")) {
                               AuraSyncStore.savePendingSharedImage(this, resolved)
                               runOnUiThread {
                                   if (pageReady) pushPendingSharedImageToWeb()
@@ -676,14 +677,10 @@ jobs:
                   }
               }
 
-              private fun uriToCompressedDataUrl(uri: Uri): String? {
+              private fun bitmapToCompressedDataUrl(original: Bitmap?): String? {
+                  if (original == null || original.width < 40 || original.height < 40) return null
                   return try {
-                      val input = contentResolver.openInputStream(uri) ?: return null
-                      val original = BitmapFactory.decodeStream(input)
-                      input.close()
-                      if (original == null) return null
-
-                      val maxDim = 480
+                      val maxDim = 540
                       val w = original.width
                       val h = original.height
                       val scaled = if (w > maxDim || h > maxDim) {
@@ -697,9 +694,37 @@ jobs:
                       }
 
                       val out = ByteArrayOutputStream()
-                      scaled.compress(Bitmap.CompressFormat.JPEG, 80, out)
+                      scaled.compress(Bitmap.CompressFormat.JPEG, 82, out)
                       val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
                       "data:image/jpeg;base64,$b64"
+                  } catch (_: Exception) {
+                      null
+                  }
+              }
+
+              private fun uriToCompressedDataUrl(uri: Uri): String? {
+                  return try {
+                      val input = contentResolver.openInputStream(uri) ?: return null
+                      val original = BitmapFactory.decodeStream(input)
+                      input.close()
+                      bitmapToCompressedDataUrl(original)
+                  } catch (_: Exception) {
+                      null
+                  }
+              }
+
+              private fun downloadImageUrlToDataUrl(imgUrl: String): String? {
+                  return try {
+                      val cleanImg = imgUrl.replace(Regex("/(236x|474x|564x)/"), "/736x/")
+                      val conn = (URL(cleanImg).openConnection() as HttpURLConnection).apply {
+                          connectTimeout = 6000
+                          readTimeout = 6000
+                          setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36")
+                          setRequestProperty("Referer", "https://www.pinterest.com/")
+                      }
+                      val bmp = conn.inputStream.use { BitmapFactory.decodeStream(it) }
+                      conn.disconnect()
+                      bitmapToCompressedDataUrl(bmp)
                   } catch (_: Exception) {
                       null
                   }
@@ -725,7 +750,7 @@ jobs:
                   var urlStr = regex.find(rawText)?.value?.trim() ?: return ""
                   if (urlStr.contains("i.pinimg.com", ignoreCase = true) ||
                       urlStr.matches(Regex(".*\\.(jpg|jpeg|png|webp)(\\?.*)?$", RegexOption.IGNORE_CASE))) {
-                      return urlStr.replace(Regex("/(236x|474x|564x)/"), "/736x/")
+                      return downloadImageUrlToDataUrl(urlStr) ?: ""
                   }
 
                   try {
@@ -749,7 +774,7 @@ jobs:
                       val cleanUrl = currentUrl.split("?").first()
 
                       try {
-                          val oembedUrl = "https://www.pinterest.com/oembed.json?url=${java.net.URLEncoder.encode(cleanUrl, "UTF-8")}"
+                          val oembedUrl = "https://www.pinterest.com/oembed.json?url=${URLEncoder.encode(cleanUrl, "UTF-8")}"
                           val oConn = (URL(oembedUrl).openConnection() as HttpURLConnection).apply {
                               connectTimeout = 5000
                               readTimeout = 5000
@@ -760,7 +785,8 @@ jobs:
                           val oObj = JSONObject(oJsonText)
                           val thumb = oObj.optString("thumbnail_url", "").ifBlank { oObj.optString("url", "") }
                           if (thumb.startsWith("http", ignoreCase = true) && !thumb.contains("default_open_graph", ignoreCase = true)) {
-                              return thumb.replace(Regex("/(236x|474x|564x)/"), "/736x/")
+                              val dataUrl = downloadImageUrlToDataUrl(thumb)
+                              if (!dataUrl.isNullOrBlank()) return dataUrl
                           }
                       } catch (_: Exception) {
                       }
@@ -775,7 +801,7 @@ jobs:
 
                       val extracted = extractImageUrlFromHtml(html)
                       if (extracted.isNotBlank()) {
-                          return extracted
+                          return downloadImageUrlToDataUrl(extracted) ?: ""
                       }
                   } catch (_: Exception) {
                   }
@@ -830,8 +856,8 @@ jobs:
               applicationId = "com.aura.mindfulhabits"
               minSdk = 26
               targetSdk = 35
-              versionCode = 19
-              versionName = "1.18"
+              versionCode = 20
+              versionName = "1.19"
             }
 
             compileOptions {
