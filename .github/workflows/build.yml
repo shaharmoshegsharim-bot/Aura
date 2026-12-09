@@ -27,7 +27,1619 @@ jobs:
       - name: Generate Project Files
         run: |
           mkdir -p app/src/main/java/com/aura/mindfulhabits app/src/main/res/xml app/src/main/res/drawable app/src/main/res/layout app/src/main/assets
-          cp index.html app/src/main/assets/index.html
+
+          cat << 'EOF' > app/src/main/assets/index.html
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="UTF-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+            <meta name="theme-color" content="#E0F2FE" />
+            <title>Aura — Mindful Habit Sanctuary</title>
+            <script src="https://cdn.tailwindcss.com"></script>
+            <link rel="preconnect" href="https://fonts.googleapis.com">
+            <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+            <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+            <script>
+              tailwind.config = {
+                theme: {
+                  extend: {
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'] },
+                    boxShadow: {
+                      'cloud': '0 10px 30px -10px rgba(148, 179, 206, 0.28)',
+                      'cloud-lg': '0 20px 45px -15px rgba(148, 179, 206, 0.38)'
+                    }
+                  }
+                }
+              }
+            </script>
+            <style>
+              * { box-sizing: border-box; }
+              html, body {
+                margin: 0;
+                padding: 0;
+                width: 100%;
+                min-height: 100vh;
+                overflow-x: hidden;
+                background: radial-gradient(circle at 12% 12%, #E0F2FE 0%, transparent 45%),
+                            radial-gradient(circle at 88% 18%, #EDE9FE 0%, transparent 45%),
+                            radial-gradient(circle at 50% 88%, #ECFDF5 0%, transparent 50%),
+                            #F6F9FC;
+                color: #1E293B;
+                user-select: none;
+                -webkit-tap-highlight-color: transparent;
+              }
+              input[type=range].aura-slider { -webkit-appearance: none; width: 100%; background: transparent; }
+              input[type=range].aura-slider::-webkit-slider-runnable-track {
+                height: 14px; border-radius: 9999px;
+                background: linear-gradient(90deg, #E2E8F0 0%, #DDD6FE 35%, #BAE6FD 70%, #A7F3D0 100%);
+              }
+              input[type=range].aura-slider::-webkit-slider-thumb {
+                -webkit-appearance: none; height: 28px; width: 28px; border-radius: 50%;
+                background: #ffffff; border: 3px solid #38BDF8;
+                box-shadow: 0 4px 12px rgba(56, 189, 248, 0.35); margin-top: -7px; cursor: pointer;
+              }
+              .glass {
+                background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(18px);
+                -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, 0.94);
+              }
+              .lined-paper {
+                background-color: #FFFFFF;
+                background-image: linear-gradient(to bottom, transparent 31px, #E2E8F0 32px);
+                background-size: 100% 32px; line-height: 32px; padding-top: 6px;
+              }
+              @keyframes floatCloud { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-4px); } }
+              .float-cloud { animation: floatCloud 4.5s ease-in-out infinite; }
+              @keyframes popIn { 0% { opacity: 0; transform: scale(0.95) translateY(8px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+              .pop-in { animation: popIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+            </style>
+          </head>
+          <body>
+            <div id="app-shell" class="w-full min-h-screen flex flex-col relative overflow-x-hidden">
+              <header class="px-5 pt-6 pb-3 flex items-center justify-between z-10 w-full">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="text-[11px] font-bold uppercase tracking-widest text-sky-500 truncate">Aura Sanctuary</span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                  </div>
+                  <h1 id="header-title" class="text-2xl font-bold text-slate-800 tracking-tight mt-0.5 truncate">Today</h1>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="openReminderModal()" title="Daily Reminders" class="w-9 h-9 rounded-2xl bg-white/90 hover:bg-indigo-50 border border-indigo-100 text-sm flex items-center justify-center shadow-sm transition active:scale-95">🔔</button>
+                  <button onclick="openWidgetModal()" class="px-2.5 py-2 rounded-2xl bg-white/90 hover:bg-sky-50 border border-sky-100 text-[11px] font-semibold text-slate-600 flex items-center gap-1 shadow-sm transition active:scale-95">
+                    <span>☁️</span><span>Widget</span>
+                  </button>
+                  <button onclick="openAddHabitModal()" class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-sky-300 via-indigo-200 to-emerald-200 text-slate-800 font-bold text-xl flex items-center justify-center shadow-sm hover:opacity-90 transition active:scale-95">+</button>
+                </div>
+              </header>
+
+              <main id="main-view" class="flex-1 overflow-y-auto px-4 pb-28 space-y-5 w-full"></main>
+
+              <nav class="fixed bottom-4 left-4 right-4 glass rounded-3xl px-3 py-2.5 shadow-cloud flex items-center justify-around z-20 border border-white/90">
+                <button onclick="switchTab('today')" data-tab="today" class="nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl transition text-sky-600 bg-sky-50/90 font-semibold">
+                  <span class="text-lg">☁️</span><span class="text-[11px]">Today</span>
+                </button>
+                <button onclick="switchTab('insights')" data-tab="insights" class="nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl transition text-slate-500 hover:text-slate-800">
+                  <span class="text-lg">✨</span><span class="text-[11px]">Insights</span>
+                </button>
+                <button onclick="switchTab('journal')" data-tab="journal" class="nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl transition text-slate-500 hover:text-slate-800">
+                  <span class="text-lg">📖</span><span class="text-[11px]">Journal</span>
+                </button>
+              </nav>
+
+              <!-- Shared Pin / Image Habit Picker Modal -->
+              <div id="share-habit-modal" class="hidden fixed inset-0 bg-slate-900/35 backdrop-blur-sm z-50 flex items-end justify-center p-4">
+                <div class="bg-white/95 backdrop-blur-xl w-full rounded-[32px] p-6 shadow-cloud-lg border border-white pop-in space-y-4 max-h-[85vh] overflow-y-auto">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <span class="text-[10px] font-bold uppercase tracking-wider text-rose-500">📌 Shared to Aura</span>
+                      <h3 class="font-bold text-base text-slate-800 mt-0.5">Choose a Habit Vision Board</h3>
+                    </div>
+                    <button onclick="closeModal('share-habit-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm">✕</button>
+                  </div>
+                  <div class="w-full h-36 rounded-2xl overflow-hidden bg-sky-50 border border-slate-100 flex items-center justify-center">
+                    <img id="share-preview-img" src="" class="w-full h-full object-cover" />
+                  </div>
+                  <div id="share-habit-choices" class="space-y-2"></div>
+                </div>
+              </div>
+
+              <!-- Built-in Pinterest Browser Picker Modal -->
+              <div id="pinterest-picker-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex flex-col justify-between p-3 sm:p-4">
+                <div class="bg-white/95 backdrop-blur-xl w-full h-full rounded-[32px] shadow-cloud-lg border border-white pop-in flex flex-col overflow-hidden">
+                  <div class="px-4 py-3 bg-white border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="text-lg shrink-0">📌</span>
+                      <div class="min-w-0">
+                        <h3 class="font-bold text-sm text-slate-800 truncate">Pinterest Inside Aura</h3>
+                        <p class="text-[10px] text-slate-500 truncate">Open a pin, then tap "Use This Pin Photo"</p>
+                      </div>
+                    </div>
+                    <button onclick="closePinterestPicker()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-xs shrink-0">✕</button>
+                  </div>
+
+                  <div class="px-4 py-2 bg-rose-50/70 border-b border-rose-100 flex items-center gap-2 shrink-0">
+                    <input id="pin-search-input" type="text" dir="auto" placeholder="Search Pinterest..." class="flex-1 min-w-0 bg-white rounded-xl px-3 py-1.5 text-xs text-slate-700 border border-rose-200 focus:outline-none" onkeydown="if(event.key==='Enter'){searchInPinterestBrowser();}" />
+                    <button onclick="searchInPinterestBrowser()" class="px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold shrink-0 transition">Search</button>
+                  </div>
+
+                  <div id="pin-browser-host" class="flex-1 w-full bg-slate-50 relative overflow-hidden">
+                    <iframe id="pin-browser-iframe" src="about:blank" class="w-full h-full border-0 bg-white"></iframe>
+                  </div>
+
+                  <div id="pin-candidates-strip" class="hidden px-3 py-2 bg-slate-50 border-t border-slate-100 flex items-center gap-2 overflow-x-auto shrink-0"></div>
+
+                  <div class="p-3.5 bg-white border-t border-slate-100 flex items-center gap-2 shrink-0">
+                    <button onclick="scanPinImagesFromBrowser()" class="px-3.5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold shrink-0 transition">🔍 Scan Pins</button>
+                    <button onclick="grabBestPinFromBrowser()" class="flex-1 py-2.5 px-4 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 hover:opacity-95 text-white font-bold text-xs shadow-md transition">📌 Use This Pin Photo</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Long-Press Seek Modal -->
+              <div id="seek-modal" class="hidden fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-50 flex items-end justify-center p-4">
+                <div class="bg-white/95 backdrop-blur-xl w-full rounded-[32px] p-6 shadow-cloud-lg border border-white pop-in">
+                  <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span id="seek-habit-icon" class="text-2xl bg-sky-50 w-11 h-11 rounded-2xl flex items-center justify-center shrink-0">🧘‍♀️</span>
+                      <div class="min-w-0">
+                        <h3 id="seek-habit-name" class="font-bold text-slate-800 text-base truncate" dir="auto">Workout</h3>
+                        <p id="seek-habit-mini" class="text-xs text-slate-500 truncate" dir="auto">Mini: 1 push-up</p>
+                      </div>
+                    </div>
+                    <button onclick="closeModal('seek-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm shrink-0">✕</button>
+                  </div>
+                  <div class="my-5 text-center p-4 rounded-3xl transition-colors duration-300" id="seek-preview-box" style="background-color: #BAE6FD;">
+                    <div class="text-3xl font-bold text-slate-800" id="seek-percent-label">50%</div>
+                    <div class="text-xs font-medium text-slate-700 mt-1" id="seek-status-label">Partial Flow — Streak Protected ☁️</div>
+                  </div>
+                  <div class="mb-5">
+                    <input type="range" id="seek-range" min="0" max="100" step="5" value="50" class="aura-slider" oninput="updateSeekPreview(this.value)">
+                    <div class="flex justify-between text-[11px] text-slate-400 mt-2 px-1">
+                      <span>0% Rest</span><span>25% Mini</span><span>60% Partial</span><span>100% Full</span>
+                    </div>
+                  </div>
+                  <div class="mb-5">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Mindful Note (Why partial / skipped?)</label>
+                    <textarea id="seek-note-input" rows="2" dir="auto" placeholder="לדוגמה: הייתי עייפה היום אז עשיתי רק את גרסת המיני..." class="w-full rounded-2xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-sm text-slate-700 focus:outline-none focus:border-sky-300"></textarea>
+                  </div>
+                  <button onclick="saveSeekProgress()" class="w-full py-3.5 rounded-2xl bg-slate-800 text-white font-semibold text-sm shadow-md hover:bg-slate-700 transition">Save Progress & Color Day</button>
+                </div>
+              </div>
+
+              <!-- Habit Sanctuary Modal -->
+              <div id="sanctuary-modal" class="hidden fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-50 flex items-center justify-center">
+                <div class="bg-[#F8FAFC] w-full h-full flex flex-col overflow-hidden pop-in">
+                  <div class="px-5 pt-6 pb-4 bg-white/85 backdrop-blur-md border-b border-slate-100 flex items-center justify-between">
+                    <button onclick="closeModal('sanctuary-modal')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold hover:bg-slate-200 transition">← Back</button>
+                    <span class="text-xs font-bold uppercase tracking-wider text-indigo-400">💕 Habit World</span>
+                    <button onclick="deleteCurrentSanctuaryHabit()" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-500 text-xs font-semibold hover:bg-rose-100 transition">Delete</button>
+                  </div>
+                  <div id="sanctuary-content" class="flex-1 overflow-y-auto p-5 space-y-6"></div>
+                </div>
+              </div>
+
+              <!-- Add Habit Modal -->
+              <div id="add-habit-modal" class="hidden fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-50 flex items-end justify-center p-4">
+                <div class="bg-white/95 backdrop-blur-xl w-full rounded-[32px] p-6 shadow-cloud-lg border border-white pop-in max-h-[90vh] overflow-y-auto">
+                  <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-lg text-slate-800">New Mindful Habit</h3>
+                    <button onclick="closeModal('add-habit-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm">✕</button>
+                  </div>
+                  <div class="space-y-4">
+                    <div class="flex gap-3">
+                      <div class="w-16 shrink-0">
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Icon</label>
+                        <input id="new-habit-icon" type="text" value="🌿" maxlength="2" class="w-full text-center text-2xl py-2 rounded-2xl bg-sky-50/70 border border-sky-100 focus:outline-none">
+                      </div>
+                      <div class="flex-1 min-w-0">
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Habit Name (EN / עברית)</label>
+                        <input id="new-habit-name" type="text" dir="auto" placeholder="לדוגמה: אימון / Read 20 pages" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-sky-300">
+                      </div>
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold text-indigo-500 mb-1">✨ Mini Version (Streak Saver)</label>
+                      <input id="new-habit-mini" type="text" dir="auto" placeholder="לדוגמה: שכיבת שמיכה אחת" class="w-full px-3.5 py-2.5 rounded-2xl bg-indigo-50/50 border border-indigo-100 text-sm focus:outline-none focus:border-indigo-300">
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">Rhythm & Flexibility</label>
+                      <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="freq-daily-btn" onclick="setNewHabitFreq('daily')" class="py-2.5 px-3 rounded-2xl text-xs font-semibold border-2 border-sky-400 bg-sky-100 text-sky-900 shadow-sm transition">☀️ Every Day</button>
+                        <button type="button" id="freq-weekly-btn" onclick="setNewHabitFreq('weekly')" class="py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition">🌊 Flexible Weekly (Sun–Sat)</button>
+                      </div>
+                      <p id="freq-helper-text" class="text-[11px] text-slate-500 mt-1.5">Expected every day.</p>
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-500 mb-1">Inspiring Mantra</label>
+                      <input id="new-habit-quote" type="text" dir="auto" placeholder="I am becoming the best version of myself." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-sky-300">
+                    </div>
+                    <button onclick="createNewHabit()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-400 text-white font-semibold text-sm shadow-md hover:opacity-95 transition">Add to My Sanctuary ✨</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Brain Dump Long-Press Action Menu Modal -->
+              <div id="note-actions-modal" class="hidden fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-50 flex items-end justify-center p-4">
+                <div class="bg-white/95 backdrop-blur-xl w-full rounded-[32px] p-6 shadow-cloud-lg border border-white pop-in space-y-3">
+                  <div class="flex items-center justify-between mb-1">
+                    <h3 class="font-bold text-base text-slate-800">🗒️ Note Options</h3>
+                    <button onclick="closeModal('note-actions-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm">✕</button>
+                  </div>
+                  <button onclick="triggerEditFromMenu()" class="w-full py-3.5 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold transition">✏️ Edit Note</button>
+                  <button onclick="triggerDeleteFromMenu()" class="w-full py-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">🗑️ Delete Note</button>
+                </div>
+              </div>
+
+              <!-- Edit Brain Dump Modal -->
+              <div id="edit-note-modal" class="hidden fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-50 flex items-end justify-center p-4">
+                <div class="bg-white/95 backdrop-blur-xl w-full rounded-[32px] p-6 shadow-cloud-lg border border-white pop-in space-y-4">
+                  <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-base text-slate-800">✏️ Edit Note</h3>
+                    <button onclick="closeModal('edit-note-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm">✕</button>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-500 mb-1">Group / Folder</label>
+                      <input id="edit-note-group" type="text" dir="auto" class="w-full text-xs bg-indigo-50/60 text-slate-800 rounded-xl px-3 py-2 border border-indigo-100 focus:outline-none" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-500 mb-1">Linked Habit</label>
+                      <select id="edit-note-habit" class="w-full text-xs bg-sky-50/70 text-slate-800 rounded-xl px-2.5 py-2 border border-sky-100 focus:outline-none"></select>
+                    </div>
+                  </div>
+                  <textarea id="edit-note-text" rows="4" dir="auto" class="w-full lined-paper rounded-2xl border border-slate-200 px-3 text-xs text-slate-700 focus:outline-none"></textarea>
+                  <button onclick="saveEditedBrainDump()" class="w-full py-3 rounded-2xl bg-slate-800 text-white text-xs font-semibold shadow-sm">Save Note Changes ✨</button>
+                </div>
+              </div>
+
+              <!-- Confirm Delete Vision Image Modal -->
+              <div id="confirm-vision-delete-modal" class="hidden fixed inset-0 bg-slate-900/30 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                <div class="bg-white/95 backdrop-blur-xl w-full rounded-[32px] p-6 shadow-cloud-lg border border-white pop-in space-y-4 text-center">
+                  <div class="text-2xl">🖼️</div>
+                  <h3 class="font-bold text-base text-slate-800">Remove from Vision Board?</h3>
+                  <p class="text-xs text-slate-500 leading-relaxed">Are you sure you want to remove this inspiration photo from your habit world?</p>
+                  <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button onclick="closeModal('confirm-vision-delete-modal')" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Keep Photo</button>
+                    <button onclick="confirmRemoveVisionImage()" class="py-3 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold transition">Yes, Remove</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Widget Modal -->
+              <div id="widget-modal" class="hidden fixed inset-0 bg-slate-900/30 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                <div class="bg-white/95 backdrop-blur-xl w-full rounded-[34px] p-6 shadow-cloud-lg border border-white pop-in space-y-4">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <h3 class="font-bold text-slate-800 text-base">☁️ Quick Home Widget</h3>
+                      <p class="text-xs text-slate-500">Tap any habit to check it off immediately</p>
+                    </div>
+                    <button onclick="closeModal('widget-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm">✕</button>
+                  </div>
+                  <div id="widget-preview-body" class="space-y-4"></div>
+                </div>
+              </div>
+
+              <!-- Multi-Reminder Modal -->
+              <div id="reminder-modal" class="hidden fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                <div class="bg-white/95 backdrop-blur-xl w-full rounded-[32px] p-6 shadow-cloud-lg border border-white pop-in space-y-4 max-h-[88vh] overflow-y-auto">
+                  <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-base text-slate-800">🔔 Mindful Reminders</h3>
+                    <button onclick="closeModal('reminder-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm">✕</button>
+                  </div>
+                  <p class="text-xs text-slate-500 leading-relaxed">
+                    Add as many daily reminders as you like (morning, afternoon, evening). They ring on your phone even when the app is closed!
+                  </p>
+
+                  <div class="p-3.5 rounded-2xl bg-sky-50/80 border border-sky-100 space-y-2.5">
+                    <div class="flex items-center gap-2">
+                      <input id="new-reminder-time" type="time" value="09:00" class="bg-white rounded-xl px-3 py-2 text-xs font-bold text-slate-800 border border-sky-200 focus:outline-none shrink-0" />
+                      <input id="new-reminder-label" type="text" dir="auto" placeholder="Label (e.g. Morning check-in)" class="flex-1 min-w-0 bg-white rounded-xl px-3 py-2 text-xs text-slate-700 border border-sky-200 focus:outline-none" />
+                    </div>
+                    <button onclick="addReminderItem()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition">+ Add Reminder ✨</button>
+                  </div>
+
+                  <div id="reminders-list" class="space-y-2"></div>
+
+                  <button onclick="testReminderNotificationNow()" class="w-full py-2.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">Test Phone Notification Now 🔔</button>
+                </div>
+              </div>
+
+              <div id="aura-toast" class="hidden fixed top-6 left-1/2 -translate-x-1/2 z-[60] bg-slate-800/90 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg backdrop-blur-md"></div>
+            </div>
+
+            <script>
+              const STORAGE_KEY = 'aura_sanctuary_state_v7';
+
+              function toLocalIso(dateObj) {
+                const y = dateObj.getFullYear();
+                const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+                const d = String(dateObj.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+              }
+
+              function parseLocalDate(isoDate) {
+                const [y, m, d] = isoDate.split('-').map(Number);
+                return new Date(y, m - 1, d, 12, 0, 0);
+              }
+
+              const TODAY_ISO = toLocalIso(new Date());
+
+              const QUOTES = [
+                "Small steps every day build the person you are becoming. ☁️",
+                "Consistency is gentleness, not perfection. 🌿",
+                "Even 1% today keeps your promise to yourself alive. ✨",
+                "Breathe in calm, breathe out pressure. We improve every day. 🩵",
+                "Your mini version is your secret superpower on busy days. 🫧",
+                "Showing up softly still counts as showing up. 🌸",
+                "Peaceful routines create a softer, steadier inner world. 🕊️",
+                "One gentle choice at a time is more than enough today. ✨"
+              ];
+
+              function generateSeedHistory() {
+                const logs = {};
+                const now = new Date();
+                for (let i = 1; i <= 45; i++) {
+                  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 12, 0, 0);
+                  const iso = toLocalIso(d);
+                  const dow = d.getDay();
+                  const h1Pct = dow === 2 ? (i % 2 === 0 ? 0 : 25) : (i % 5 === 0 ? 60 : 100);
+                  const h2Pct = i % 3 === 0 ? 100 : (i % 4 === 0 ? 30 : 0);
+                  logs[`h1_${iso}`] = { habitId: 'h1', dateIso: iso, percent: h1Pct, note: dow === 2 && h1Pct === 25 ? 'Tuesday rush — did 1 push-up mini version!' : '' };
+                  if (h2Pct > 0) logs[`h2_${iso}`] = { habitId: 'h2', dateIso: iso, percent: h2Pct, note: '' };
+                }
+                return logs;
+              }
+
+              let state = loadState();
+              let currentTab = 'today';
+              let selectedInsightsHabitId = 'all';
+              let selectedJournalGroup = 'all';
+              let activeSeekHabitId = null;
+              let activeSanctuaryHabitId = null;
+              let sanctuaryEditFreq = 'daily';
+              let pendingDeleteVisionIndex = null;
+              let pendingSharedImageValue = null;
+              let menuNoteId = null;
+              let editingNoteId = null;
+              let newHabitFreq = 'daily';
+              let reminderIntervalId = null;
+              let triggeredReminderKeys = {};
+              let activeQuoteIndex = getDailyRotatingQuoteIndex();
+
+              function getWeekKey(isoDate) {
+                const d = parseLocalDate(isoDate);
+                const sunday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay(), 12, 0, 0);
+                return toLocalIso(sunday);
+              }
+
+              function getWeeklyMaxPercent(habitId, isoDate) {
+                const targetWeek = getWeekKey(isoDate);
+                let maxPct = 0;
+                Object.values(state.logs).forEach(log => {
+                  if (log && log.habitId === habitId && getWeekKey(log.dateIso) === targetWeek) {
+                    if ((log.percent || 0) > maxPct) maxPct = log.percent || 0;
+                  }
+                });
+                return maxPct;
+              }
+
+              function isWeeklyHabitMetForWeek(habitId, isoDate) {
+                return getWeeklyMaxPercent(habitId, isoDate) > 0;
+              }
+
+              function getDailyRotatingQuoteIndex() {
+                const pool = state.customQuotes && state.customQuotes.length > 0 ? state.customQuotes : QUOTES;
+                const dayNumber = Math.floor(Date.now() / (1000 * 60 * 60 * 24));
+                return dayNumber % pool.length;
+              }
+
+              function getActiveQuotesPool() {
+                return state.customQuotes && state.customQuotes.length > 0 ? state.customQuotes : QUOTES;
+              }
+
+              function getAdaptiveQuote(dailyProgress) {
+                const pool = getActiveQuotesPool();
+                const baseQuote = pool[activeQuoteIndex % pool.length] || QUOTES[0];
+                if (dailyProgress === 100) {
+                  return `${baseQuote} • You hit 100% today — soak in this calm win! 🌿`;
+                }
+                if (dailyProgress > 0) {
+                  return `${baseQuote} • Already at ${dailyProgress}% today — momentum is on your side. ✨`;
+                }
+                return baseQuote;
+              }
+
+              function cycleInspirationQuote() {
+                const pool = getActiveQuotesPool();
+                activeQuoteIndex = (activeQuoteIndex + 1) % pool.length;
+                renderTodayTab();
+                showToast('✨ Fresh inspiration');
+              }
+
+              function loadState() {
+                try {
+                  const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('aura_sanctuary_state_v6') || localStorage.getItem('aura_sanctuary_state_v5') || localStorage.getItem('aura_sanctuary_state_v4') || localStorage.getItem('aura_sanctuary_state_v3');
+                  if (raw) {
+                    const parsed = JSON.parse(raw);
+                    parsed.habits = Array.isArray(parsed.habits) ? parsed.habits : [];
+                    parsed.logs = parsed.logs && typeof parsed.logs === 'object' ? parsed.logs : {};
+                    parsed.brainDumps = (Array.isArray(parsed.brainDumps) ? parsed.brainDumps : []).map(n => ({
+                      ...n,
+                      group: n.group || 'General',
+                      habitId: n.habitId || 'general'
+                    }));
+                    parsed.customQuotes = Array.isArray(parsed.customQuotes) && parsed.customQuotes.length > 0 ? parsed.customQuotes : QUOTES.slice();
+                    if (Array.isArray(parsed.reminders)) {
+                      parsed.reminders = parsed.reminders;
+                    } else {
+                      const legacyTime = parsed.reminderTime || '20:00';
+                      parsed.reminders = [{ id: 'rem_1', time: legacyTime, label: 'Evening check-in', enabled: true }];
+                    }
+                    return parsed;
+                  }
+                } catch (e) {}
+                return {
+                  reminders: [
+                    { id: 'rem_1', time: '20:00', label: 'Evening check-in', enabled: true }
+                  ],
+                  customQuotes: QUOTES.slice(),
+                  habits: [
+                    {
+                      id: 'h1', icon: '🧘‍♀️', title: 'Workout / אימון בוקר', miniVersion: '1 push-up / שכיבת שמיכה אחת',
+                      frequency: 'daily', mantra: 'I move my body out of love, not punishment.',
+                      notes: 'Keep workout clothes ready the night before. Even 1 push-up counts!',
+                      images: []
+                    },
+                    {
+                      id: 'h2', icon: '🧺', title: 'Tidy My Room / לסדר את החדר', miniVersion: 'Put 3 items back in place',
+                      frequency: 'weekly', mantra: 'A serene room creates a serene mind.',
+                      notes: 'Flexible weekly habit — once per week (Sun–Sat), any day.',
+                      images: []
+                    }
+                  ],
+                  logs: generateSeedHistory(),
+                  brainDumps: [
+                    {
+                      id: 'bd_1',
+                      dateIso: TODAY_ISO,
+                      group: 'Mornings',
+                      habitId: 'h1',
+                      text: 'Focus on slow, mindful mornings and celebrate every mini step!'
+                    }
+                  ]
+                };
+              }
+
+              function syncRemindersToNative() {
+                try {
+                  if (window.AndroidBridge && typeof window.AndroidBridge.syncReminders === 'function') {
+                    window.AndroidBridge.syncReminders(JSON.stringify(state.reminders || []));
+                  }
+                } catch (e) {}
+              }
+
+              function saveState() {
+                try {
+                  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch (e) {}
+                try {
+                  if (window.AndroidBridge && typeof window.AndroidBridge.syncWidget === 'function') {
+                    const payload = state.habits.map(h => ({
+                      id: h.id,
+                      icon: h.icon,
+                      title: h.title,
+                      percent: getHabitEffectiveScoreForDay(h, TODAY_ISO)
+                    }));
+                    window.AndroidBridge.syncWidget(JSON.stringify(payload));
+                  }
+                } catch (e) {}
+                syncRemindersToNative();
+              }
+
+              window.syncFromNativeWidget = function() {
+                try {
+                  if (!window.AndroidBridge) return;
+                  let changed = false;
+
+                  if (typeof window.AndroidBridge.consumeWidgetToggles === 'function') {
+                    const rawJson = window.AndroidBridge.consumeWidgetToggles();
+                    if (rawJson && rawJson !== '[]') {
+                      const changes = JSON.parse(rawJson);
+                      if (Array.isArray(changes)) {
+                        changes.forEach(item => {
+                          if (item && item.id) {
+                            const targetDate = item.dateIso || TODAY_ISO;
+                            const key = `${item.id}_${targetDate}`;
+                            const pct = parseInt(item.percent, 10) || 0;
+                            state.logs[key] = {
+                              habitId: item.id,
+                              dateIso: targetDate,
+                              percent: pct,
+                              note: state.logs[key]?.note || ''
+                            };
+                            changed = true;
+                          }
+                        });
+                      }
+                    }
+                  }
+
+                  if (changed) {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                    renderCurrentTab();
+                    saveState();
+                  }
+                } catch (e) {}
+              };
+
+              window.handleIncomingNativeShare = async function() {
+                try {
+                  if (!window.AndroidBridge || typeof window.AndroidBridge.consumeSharedImage !== 'function') return;
+                  const incoming = window.AndroidBridge.consumeSharedImage();
+                  if (!incoming || !incoming.trim()) return;
+                  const trimmed = incoming.trim();
+                  if (trimmed.startsWith('data:image/') || /^https?:\/\//i.test(trimmed)) {
+                    openShareHabitModal(trimmed);
+                    return;
+                  }
+                } catch (e) {}
+              };
+
+              function openShareHabitModal(imageSrc) {
+                pendingSharedImageValue = imageSrc;
+                const previewEl = document.getElementById('share-preview-img');
+                if (previewEl) previewEl.src = imageSrc;
+                const choicesEl = document.getElementById('share-habit-choices');
+                if (!choicesEl) return;
+
+                if (!state.habits || state.habits.length === 0) {
+                  choicesEl.innerHTML = `<div class="p-4 rounded-2xl bg-slate-50 text-center text-xs text-slate-500">Create a habit first using the + button!</div>`;
+                } else {
+                  choicesEl.innerHTML = state.habits.map(h => `
+                    <button onclick="assignSharedImageToHabit('${h.id}')" class="w-full p-3.5 rounded-2xl bg-sky-50/70 hover:bg-sky-100/90 border border-sky-100 flex items-center justify-between gap-2 text-left transition active:scale-[0.99]">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="text-xl shrink-0">${h.icon}</span>
+                        <span class="text-xs font-bold text-slate-800 truncate" dir="auto">${h.title}</span>
+                      </div>
+                      <span class="text-[11px] font-semibold text-sky-700 shrink-0">+ Add to Vision</span>
+                    </button>
+                  `).join('');
+                }
+                document.getElementById('share-habit-modal').classList.remove('hidden');
+              }
+
+              function assignSharedImageToHabit(habitId) {
+                if (!pendingSharedImageValue) return;
+                const habit = state.habits.find(h => h.id === habitId);
+                if (habit) {
+                  habit.images = habit.images || [];
+                  habit.images.push(pendingSharedImageValue);
+                  saveState();
+                  closeModal('share-habit-modal');
+                  pendingSharedImageValue = null;
+                  openSanctuary(habitId);
+                  showToast(`📌 Added to ${habit.title}'s Vision Board!`);
+                }
+              }
+
+              window.addEventListener('focus', () => {
+                window.syncFromNativeWidget();
+                window.handleIncomingNativeShare();
+              });
+              document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                  window.syncFromNativeWidget();
+                  window.handleIncomingNativeShare();
+                }
+              });
+
+              function openReminderModal() {
+                renderRemindersList();
+                document.getElementById('reminder-modal').classList.remove('hidden');
+              }
+
+              function renderRemindersList() {
+                const container = document.getElementById('reminders-list');
+                if (!container) return;
+                state.reminders = Array.isArray(state.reminders) ? state.reminders : [];
+                if (state.reminders.length === 0) {
+                  container.innerHTML = `<div class="p-4 rounded-2xl bg-slate-50 text-center text-xs text-slate-400">No reminders set yet — add one above ✨</div>`;
+                  return;
+                }
+                const sorted = state.reminders.slice().sort((a, b) => a.time.localeCompare(b.time));
+                container.innerHTML = sorted.map(rem => `
+                  <div class="p-3 rounded-2xl border ${rem.enabled ? 'bg-white border-sky-100' : 'bg-slate-50/80 border-slate-100 opacity-65'} flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="px-2.5 py-1 rounded-xl bg-sky-100/80 text-sky-900 font-bold text-xs shrink-0">${rem.time}</span>
+                      <span class="text-xs font-medium text-slate-700 truncate" dir="auto">${rem.label || 'Mindful check-in'}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button onclick="toggleReminderItem('${rem.id}')" class="px-2.5 py-1 rounded-xl text-[11px] font-semibold ${rem.enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">
+                        ${rem.enabled ? 'ON' : 'OFF'}
+                      </button>
+                      <button onclick="deleteReminderItem('${rem.id}')" class="w-7 h-7 rounded-xl bg-rose-50 text-rose-500 text-xs flex items-center justify-center">✕</button>
+                    </div>
+                  </div>
+                `).join('');
+              }
+
+              async function addReminderItem() {
+                const timeVal = document.getElementById('new-reminder-time')?.value || '09:00';
+                const labelVal = (document.getElementById('new-reminder-label')?.value || '').trim() || 'Mindful check-in';
+                state.reminders = Array.isArray(state.reminders) ? state.reminders : [];
+                state.reminders.push({
+                  id: 'rem_' + Date.now(),
+                  time: timeVal,
+                  label: labelVal,
+                  enabled: true
+                });
+                if (document.getElementById('new-reminder-label')) {
+                  document.getElementById('new-reminder-label').value = '';
+                }
+                saveState();
+                renderRemindersList();
+                scheduleDailyReminderChecker();
+                if ('Notification' in window && Notification.permission === 'default') {
+                  try { await Notification.requestPermission(); } catch (e) {}
+                }
+                showToast(`🔔 Scheduled on phone for ${timeVal} ✨`);
+              }
+
+              function toggleReminderItem(id) {
+                const rem = (state.reminders || []).find(r => r.id === id);
+                if (!rem) return;
+                rem.enabled = !rem.enabled;
+                saveState();
+                renderRemindersList();
+              }
+
+              function deleteReminderItem(id) {
+                state.reminders = (state.reminders || []).filter(r => r.id !== id);
+                saveState();
+                renderRemindersList();
+                showToast('🗑️ Reminder removed');
+              }
+
+              async function triggerReminderAlert(message) {
+                showToast(message);
+                try {
+                  if (window.AndroidBridge && typeof window.AndroidBridge.testNotification === 'function') {
+                    window.AndroidBridge.testNotification(message);
+                    return;
+                  }
+                } catch (e) {}
+                if ('Notification' in window) {
+                  try {
+                    if (Notification.permission === 'default') {
+                      await Notification.requestPermission();
+                    }
+                    if (Notification.permission === 'granted') {
+                      new Notification('Aura Sanctuary', { body: message });
+                    }
+                  } catch (e) {}
+                }
+              }
+
+              function testReminderNotificationNow() {
+                triggerReminderAlert('🔔 Aura check-in: even your mini version keeps your streak alive!');
+              }
+
+              function scheduleDailyReminderChecker() {
+                if (reminderIntervalId) clearInterval(reminderIntervalId);
+                reminderIntervalId = setInterval(() => {
+                  const list = Array.isArray(state.reminders) ? state.reminders : [];
+                  if (list.length === 0) return;
+                  const now = new Date();
+                  const hh = String(now.getHours()).padStart(2, '0');
+                  const mm = String(now.getMinutes()).padStart(2, '0');
+                  const currentHM = `${hh}:${mm}`;
+                  list.forEach(rem => {
+                    if (!rem.enabled || rem.time !== currentHM) return;
+                    const stamp = `${TODAY_ISO}_${rem.id}_${currentHM}`;
+                    if (!triggeredReminderKeys[stamp]) {
+                      triggeredReminderKeys[stamp] = true;
+                      triggerReminderAlert(`🔔 ${rem.label || 'Aura check-in'} (${rem.time}) ☁️`);
+                    }
+                  });
+                }, 20000);
+              }
+
+              let currentPinSearchQuery = 'aesthetic inspiration';
+              let detectedPinCandidates = [];
+
+              function openPinterestForHabit(query) {
+                openPinterestPicker(query);
+              }
+
+              function openPinterestPicker(initialQuery = '') {
+                const cleanQ = (initialQuery || currentPinSearchQuery || 'aesthetic inspiration').trim();
+                currentPinSearchQuery = cleanQ;
+                const inputEl = document.getElementById('pin-search-input');
+                if (inputEl) inputEl.value = cleanQ;
+                const stripEl = document.getElementById('pin-candidates-strip');
+                if (stripEl) {
+                  stripEl.classList.add('hidden');
+                  stripEl.innerHTML = '';
+                }
+                detectedPinCandidates = [];
+
+                const targetUrl = 'https://www.pinterest.com/search/pins/?q=' + encodeURIComponent(cleanQ);
+                document.getElementById('pinterest-picker-modal').classList.remove('hidden');
+
+                try {
+                  if (window.AndroidBridge && typeof window.AndroidBridge.openEmbeddedPinterest === 'function') {
+                    const iframeEl = document.getElementById('pin-browser-iframe');
+                    if (iframeEl) iframeEl.classList.add('hidden');
+                    window.AndroidBridge.openEmbeddedPinterest(targetUrl);
+                    return;
+                  }
+                } catch (e) {}
+
+                const iframeEl = document.getElementById('pin-browser-iframe');
+                if (iframeEl) {
+                  iframeEl.classList.remove('hidden');
+                  iframeEl.src = targetUrl;
+                }
+              }
+
+              function closePinterestPicker() {
+                document.getElementById('pinterest-picker-modal').classList.add('hidden');
+                try {
+                  if (window.AndroidBridge && typeof window.AndroidBridge.closeEmbeddedPinterest === 'function') {
+                    window.AndroidBridge.closeEmbeddedPinterest();
+                  }
+                } catch (e) {}
+              }
+
+              function searchInPinterestBrowser() {
+                const q = (document.getElementById('pin-search-input')?.value || '').trim();
+                if (!q) return;
+                currentPinSearchQuery = q;
+                const url = 'https://www.pinterest.com/search/pins/?q=' + encodeURIComponent(q);
+                try {
+                  if (window.AndroidBridge && typeof window.AndroidBridge.navigateEmbeddedPinterest === 'function') {
+                    window.AndroidBridge.navigateEmbeddedPinterest(url);
+                    return;
+                  }
+                } catch (e) {}
+                const iframeEl = document.getElementById('pin-browser-iframe');
+                if (iframeEl) iframeEl.src = url;
+              }
+
+              function upgradePinimgResolution(url) {
+                if (!url) return '';
+                return url
+                  .replace(/\/(236x|474x|564x|736x)\//, '/736x/')
+                  .replace(/^http:\/\//i, 'https://');
+              }
+
+              function renderPinCandidatesStrip(urls) {
+                const stripEl = document.getElementById('pin-candidates-strip');
+                if (!stripEl) return;
+                const unique = Array.from(new Set((urls || []).filter(u => /^https?:\/\//i.test(u) && !/default_open_graph/i.test(u)))).slice(0, 10);
+                detectedPinCandidates = unique.map(upgradePinimgResolution);
+                if (detectedPinCandidates.length === 0) {
+                  stripEl.classList.add('hidden');
+                  stripEl.innerHTML = '';
+                  return;
+                }
+                stripEl.classList.remove('hidden');
+                stripEl.innerHTML = detectedPinCandidates.map((src, idx) => `
+                  <button onclick="selectDetectedPinCandidate(${idx})" class="w-14 h-14 rounded-xl overflow-hidden border-2 border-white shadow-sm shrink-0 bg-white active:scale-95 transition">
+                    <img src="${src}" class="w-full h-full object-cover" />
+                  </button>
+                `).join('');
+              }
+
+              function selectDetectedPinCandidate(idx) {
+                const chosen = detectedPinCandidates[idx];
+                if (!chosen) return;
+                closePinterestPicker();
+                openShareHabitModal(chosen);
+              }
+
+              window.receiveEmbeddedPinCandidates = function(rawJsonOrList) {
+                try {
+                  const list = Array.isArray(rawJsonOrList) ? rawJsonOrList : JSON.parse(rawJsonOrList || '[]');
+                  if (!Array.isArray(list) || list.length === 0) {
+                    showToast('Tap a pin first, then tap Use This Pin Photo 📌');
+                    return;
+                  }
+                  if (list.length === 1) {
+                    const single = upgradePinimgResolution(list[0]);
+                    closePinterestPicker();
+                    openShareHabitModal(single);
+                    return;
+                  }
+                  renderPinCandidatesStrip(list);
+                  showToast(`✨ Found ${list.length} photos — tap one above or tap Use This Pin Photo again`);
+                } catch (e) {
+                  showToast('Could not read photos from page yet — open a pin and try again');
+                }
+              };
+
+              function scanPinImagesFromBrowser() {
+                try {
+                  if (window.AndroidBridge && typeof window.AndroidBridge.extractEmbeddedPinImages === 'function') {
+                    window.AndroidBridge.extractEmbeddedPinImages();
+                    return;
+                  }
+                } catch (e) {}
+                showToast('In Android APK, this scans live Pinterest pins directly inside the app 📌');
+              }
+
+              function grabBestPinFromBrowser() {
+                if (detectedPinCandidates.length > 0) {
+                  const best = detectedPinCandidates[0];
+                  closePinterestPicker();
+                  openShareHabitModal(best);
+                  return;
+                }
+                scanPinImagesFromBrowser();
+              }
+
+              function showToast(msg) {
+                const el = document.getElementById('aura-toast');
+                el.textContent = msg;
+                el.classList.remove('hidden');
+                clearTimeout(window._toastTimer);
+                window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+              }
+
+              function getColorForPercent(pct) {
+                if (pct >= 100) return '#A7F3D0';
+                if (pct >= 50) return '#BAE6FD';
+                if (pct > 0) return '#DDD6FE';
+                return '#E2E8F0';
+              }
+
+              function getStatusLabel(pct) {
+                if (pct >= 100) return 'Full Bloom — 100% Complete 🌿';
+                if (pct >= 50) return 'Partial Flow — Streak Protected ☁️';
+                if (pct > 0) return 'Mini Habit — Promise Kept ✨';
+                return 'Rest Day — Zero Guilt 🤍';
+              }
+
+              function calculateStreak(habitId) {
+                const habit = state.habits.find(h => h.id === habitId);
+                const now = new Date();
+                if (habit && habit.frequency === 'weekly') {
+                  let weekStreak = 0;
+                  for (let w = 0; w < 52; w++) {
+                    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - w * 7, 12, 0, 0);
+                    const iso = toLocalIso(d);
+                    if (isWeeklyHabitMetForWeek(habitId, iso)) weekStreak++;
+                    else if (w > 0) break;
+                  }
+                  return weekStreak;
+                }
+                let streak = 0;
+                for (let i = 0; i < 365; i++) {
+                  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 12, 0, 0);
+                  const iso = toLocalIso(d);
+                  const log = state.logs[`${habitId}_${iso}`];
+                  if (log && log.percent > 0) streak++;
+                  else if (i > 0) break;
+                }
+                return streak;
+              }
+
+              function getHabitEffectiveScoreForDay(habit, isoDate) {
+                if (!habit) return 0;
+                if (habit.frequency === 'weekly') {
+                  return getWeeklyMaxPercent(habit.id, isoDate);
+                }
+                return state.logs[`${habit.id}_${isoDate}`]?.percent || 0;
+              }
+
+              function generateSmartInsights() {
+                const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+                const dayTotals = [0, 0, 0, 0, 0, 0, 0];
+                const dayMisses = [0, 0, 0, 0, 0, 0, 0];
+                const dayCompletionSum = [0, 0, 0, 0, 0, 0, 0];
+                const dailyHabits = state.habits.filter(h => h.frequency !== 'weekly');
+                const weeklyHabits = state.habits.filter(h => h.frequency === 'weekly');
+                const now = new Date();
+
+                let totalTrackedSlots = 0;
+                let totalCompletionScore = 0;
+                let activeDaysCount = 0;
+
+                for (let i = 0; i < 30; i++) {
+                  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 12, 0, 0);
+                  const iso = toLocalIso(d);
+                  const dow = d.getDay();
+
+                  let daySum = 0;
+                  let dayCount = 0;
+
+                  state.habits.forEach(h => {
+                    const pct = getHabitEffectiveScoreForDay(h, iso);
+                    daySum += pct;
+                    dayCount++;
+                    totalTrackedSlots++;
+                    totalCompletionScore += pct;
+
+                    if (h.frequency !== 'weekly' && i > 0) {
+                      dayTotals[dow]++;
+                      if (pct === 0) dayMisses[dow]++;
+                    }
+                  });
+
+                  if (daySum > 0) activeDaysCount++;
+                  if (dayCount > 0) dayCompletionSum[dow] += (daySum / dayCount);
+                }
+
+                const avgConsistencyPct = totalTrackedSlots > 0 ? Math.round(totalCompletionScore / totalTrackedSlots) : 0;
+
+                let bestDow = 0;
+                let bestAvg = -1;
+                for (let d = 0; d < 7; d++) {
+                  if (dayCompletionSum[d] > bestAvg) {
+                    bestAvg = dayCompletionSum[d];
+                    bestDow = d;
+                  }
+                }
+
+                let worstDow = 0;
+                let highestMissRate = -1;
+                for (let d = 0; d < 7; d++) {
+                  if (dayTotals[d] > 0) {
+                    const rate = dayMisses[d] / dayTotals[d];
+                    if (rate > highestMissRate) {
+                      highestMissRate = rate;
+                      worstDow = d;
+                    }
+                  }
+                }
+
+                const missPct = Math.round(Math.max(0, highestMissRate) * 100);
+                const topHabit = state.habits
+                  .map(h => {
+                    if (h.frequency === 'weekly') {
+                      const weeksMet = [0, 7, 14, 21].filter(offset => {
+                        const wd = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset, 12, 0, 0);
+                        return isWeeklyHabitMetForWeek(h.id, toLocalIso(wd));
+                      }).length;
+                      return { habit: h, avg: Math.round((weeksMet / 4) * 100), label: `${weeksMet}/4 wks` };
+                    }
+                    const scores = Object.values(state.logs)
+                      .filter(l => l.habitId === h.id)
+                      .map(l => l.percent || 0);
+                    const avg = scores.length > 0 ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
+                    return { habit: h, avg, label: `${avg}% avg` };
+                  })
+                  .sort((a, b) => b.avg - a.avg)[0];
+
+                const weeklyMetNow = weeklyHabits.filter(h => isWeeklyHabitMetForWeek(h.id, TODAY_ISO)).length;
+                const weeklyNote = weeklyHabits.length > 0
+                  ? ` Weekly habits run Sun–Sat and are counted once per week (currently <b>${weeklyMetNow}/${weeklyHabits.length}</b> met this week — other days aren't counted as misses).`
+                  : '';
+
+                return {
+                  avgConsistencyPct,
+                  activeDaysCount,
+                  bestDayName: dayNames[bestDow],
+                  topHabitText: topHabit ? `${topHabit.habit.icon} ${topHabit.habit.title} (${topHabit.label})` : 'No habits yet',
+                  summaryText: missPct > 15 && dailyHabits.length > 0
+                    ? `Over the last 30 days, your average flow is <b>${avgConsistencyPct}%</b> across <b>${activeDaysCount} active days</b>. Your strongest day is <b>${dayNames[bestDow]}</b>, while <b>${dayNames[worstDow]}s</b> have a <b>${missPct}%</b> daily skip rate — lean on your Mini Version then! 🌿${weeklyNote}`
+                    : `Over the last 30 days, your average flow is <b>${avgConsistencyPct}%</b> across <b>${activeDaysCount} active days</b>, with <b>${dayNames[bestDow]}</b> shining brightest! ✨${weeklyNote}`
+                };
+              }
+
+              function switchTab(tab) {
+                currentTab = tab;
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                  const active = btn.dataset.tab === tab;
+                  btn.className = active
+                    ? 'nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl transition text-sky-600 bg-sky-50/90 font-semibold'
+                    : 'nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl transition text-slate-500 hover:text-slate-800';
+                });
+                document.getElementById('header-title').textContent = tab === 'today' ? 'Today' : (tab === 'insights' ? 'Insights & Year' : 'Mindful Journal');
+                renderCurrentTab();
+              }
+
+              function renderCurrentTab() {
+                if (currentTab === 'today') renderTodayTab();
+                else if (currentTab === 'insights') renderInsightsTab();
+                else renderJournalTab();
+              }
+
+              function renderTodayTab() {
+                const main = document.getElementById('main-view');
+                const totalHabits = state.habits.length;
+                const sumPct = state.habits.reduce((acc, h) => acc + getHabitEffectiveScoreForDay(h, TODAY_ISO), 0);
+                const dailyProgress = totalHabits > 0 ? Math.round(sumPct / totalHabits) : 0;
+                const activeQuote = getAdaptiveQuote(dailyProgress);
+                const bestStreak = state.habits.reduce((max, h) => Math.max(max, calculateStreak(h.id)), 0);
+                const radius = 26, circumference = 2 * Math.PI * radius;
+                const offset = circumference - (dailyProgress / 100) * circumference;
+
+                const cardsHtml = state.habits.map(h => {
+                  const directLog = state.logs[`${h.id}_${TODAY_ISO}`];
+                  const pct = directLog ? directLog.percent : 0;
+                  const isWeekly = h.frequency === 'weekly';
+                  const weeklyDone = isWeekly && isWeeklyHabitMetForWeek(h.id, TODAY_ISO);
+                  const isDone = isWeekly ? weeklyDone : (pct > 0);
+                  const displayPct = isWeekly ? (pct > 0 ? pct : getWeeklyMaxPercent(h.id, TODAY_ISO)) : pct;
+                  const streak = calculateStreak(h.id);
+                  const bgStyle = isDone ? `background-color: ${getColorForPercent(displayPct || 100)};` : 'background-color: rgba(255,255,255,0.9);';
+                  const statusText = isWeekly
+                    ? (weeklyDone ? `1x/wk Met (${displayPct || 100}%)` : 'Flexible: 1x (Sun–Sat)')
+                    : (isDone ? `Completed (${pct}%)` : 'Tap to complete • Hold for %');
+
+                  return `
+                    <div onpointerdown="startPointerHold('${h.id}', event)"
+                         onpointerup="endPointerHold('${h.id}')"
+                         onpointercancel="cancelHold()"
+                         onpointerleave="cancelHold()"
+                         style="${bgStyle}" class="p-4 rounded-[28px] border border-white shadow-cloud transition-all duration-300 flex items-center gap-3 cursor-pointer active:scale-[0.98] w-full">
+                      <div class="w-12 h-12 rounded-2xl bg-white/95 flex items-center justify-center text-2xl shadow-sm shrink-0">
+                        ${isDone ? '✅' : h.icon}
+                      </div>
+                      <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                          <h3 class="font-bold text-slate-800 text-[15px] truncate ${isDone ? 'line-through decoration-slate-500/60' : ''}" dir="auto">${h.title}</h3>
+                          ${isWeekly ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-sky-600 shrink-0">Sun–Sat 🌊</span>' : ''}
+                        </div>
+                        <p class="text-xs text-slate-600 truncate mt-0.5" dir="auto">✨ Mini: ${h.miniVersion}</p>
+                        <div class="flex items-center gap-2 mt-1.5 text-[11px] font-semibold text-slate-700 flex-wrap">
+                          <span>🔥 ${streak}${isWeekly ? 'w' : 'd'} streak</span><span>•</span><span>${statusText}</span>
+                        </div>
+                      </div>
+                      <button onpointerdown="event.stopPropagation()" onclick="event.stopPropagation(); openSanctuary('${h.id}')"
+                        class="w-10 h-10 rounded-2xl bg-white/90 hover:bg-indigo-50 border border-indigo-100/80 flex items-center justify-center text-base shadow-sm shrink-0 transition">🪐</button>
+                    </div>
+                  `;
+                }).join('');
+
+                main.innerHTML = `
+                  <div class="p-5 rounded-[32px] bg-gradient-to-br from-white/95 via-sky-50/90 to-indigo-50/90 border border-white shadow-cloud w-full">
+                    <div class="flex items-center justify-between gap-3">
+                      <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                          <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-500">💫 Daily Inspiration</span>
+                          <button onclick="cycleInspirationQuote()" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white/90 text-sky-700 border border-sky-100 hover:bg-sky-50 transition">↻ Next</button>
+                        </div>
+                        <p class="text-[14px] font-semibold text-slate-700 leading-relaxed">"${activeQuote}"</p>
+                        <div class="flex items-center gap-2 mt-3 text-[11px] font-semibold text-slate-500 flex-wrap">
+                          <span class="px-2.5 py-1 rounded-xl bg-amber-50/90 text-amber-700">🔥 Best Streak: ${bestStreak}</span>
+                        </div>
+                      </div>
+                      <div class="relative w-16 h-16 flex items-center justify-center shrink-0 float-cloud">
+                        <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+                          <circle cx="32" cy="32" r="${radius}" stroke="#E2E8F0" stroke-width="6" fill="none" />
+                          <circle cx="32" cy="32" r="${radius}" stroke="#10B981" stroke-width="6" fill="none"
+                                  stroke-dasharray="${circumference}" stroke-dashoffset="${offset}" stroke-linecap="round" />
+                        </svg>
+                        <span class="absolute text-xs font-bold text-slate-800">${dailyProgress}%</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="space-y-3.5 w-full">${cardsHtml}</div>
+                `;
+              }
+
+              let holdTimer = null, isLongPress = false, activeHoldHabitId = null;
+              function startPointerHold(habitId, event) {
+                if (event.target.closest('button')) return;
+                activeHoldHabitId = habitId;
+                isLongPress = false;
+                clearTimeout(holdTimer);
+                holdTimer = setTimeout(() => {
+                  isLongPress = true;
+                  activeHoldHabitId = null;
+                  openSeekModal(habitId);
+                }, 420);
+              }
+              function endPointerHold(habitId) {
+                clearTimeout(holdTimer);
+                if (!isLongPress && activeHoldHabitId === habitId) {
+                  activeHoldHabitId = null;
+                  toggleQuickHabit(habitId);
+                }
+              }
+              function cancelHold() {
+                clearTimeout(holdTimer);
+                activeHoldHabitId = null;
+              }
+
+              function toggleQuickHabit(habitId) {
+                const key = `${habitId}_${TODAY_ISO}`;
+                const current = state.logs[key]?.percent || 0;
+                const next = current > 0 ? 0 : 100;
+                state.logs[key] = { habitId, dateIso: TODAY_ISO, percent: next, note: state.logs[key]?.note || '' };
+                saveState();
+                renderCurrentTab();
+                showToast(next > 0 ? '✅ Habit completed! Great job 🌿' : '↩️ Marked as not done yet');
+              }
+
+              function openSeekModal(habitId) {
+                const h = state.habits.find(item => item.id === habitId);
+                if (!h) return;
+                activeSeekHabitId = habitId;
+                const pct = state.logs[`${habitId}_${TODAY_ISO}`]?.percent || 50;
+                document.getElementById('seek-habit-icon').textContent = h.icon;
+                document.getElementById('seek-habit-name').textContent = h.title;
+                document.getElementById('seek-habit-mini').textContent = `Mini: ${h.miniVersion}`;
+                document.getElementById('seek-range').value = pct;
+                document.getElementById('seek-note-input').value = state.logs[`${habitId}_${TODAY_ISO}`]?.note || '';
+                updateSeekPreview(pct);
+                document.getElementById('seek-modal').classList.remove('hidden');
+              }
+
+              function updateSeekPreview(val) {
+                const pct = parseInt(val, 10);
+                document.getElementById('seek-preview-box').style.backgroundColor = getColorForPercent(pct);
+                document.getElementById('seek-percent-label').textContent = `${pct}%`;
+                document.getElementById('seek-status-label').textContent = getStatusLabel(pct);
+              }
+
+              function saveSeekProgress() {
+                if (!activeSeekHabitId) return;
+                const pct = parseInt(document.getElementById('seek-range').value, 10);
+                const note = document.getElementById('seek-note-input').value.trim();
+                state.logs[`${activeSeekHabitId}_${TODAY_ISO}`] = { habitId: activeSeekHabitId, dateIso: TODAY_ISO, percent: pct, note };
+                saveState(); closeModal('seek-modal'); renderCurrentTab();
+              }
+
+              function setSanctuaryFreq(freq) {
+                sanctuaryEditFreq = freq;
+                const dailyBtn = document.getElementById('sanc-freq-daily');
+                const weeklyBtn = document.getElementById('sanc-freq-weekly');
+                const helper = document.getElementById('sanc-freq-helper');
+                if (!dailyBtn || !weeklyBtn) return;
+
+                if (freq === 'daily') {
+                  dailyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border-2 border-sky-400 bg-sky-100 text-sky-900 shadow-sm transition';
+                  weeklyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition';
+                  if (helper) helper.textContent = 'Expected every day.';
+                } else {
+                  weeklyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border-2 border-indigo-400 bg-indigo-100 text-indigo-900 shadow-sm transition';
+                  dailyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition';
+                  if (helper) helper.textContent = 'Expected once per week (Sun–Sat) — won’t count as a daily miss.';
+                }
+              }
+
+              function openSanctuary(habitId) {
+                const h = state.habits.find(item => item.id === habitId);
+                if (!h) return;
+                activeSanctuaryHabitId = habitId;
+                sanctuaryEditFreq = h.frequency === 'weekly' ? 'weekly' : 'daily';
+
+                const imagesHtml = (h.images || []).map((src, idx) => `
+                  <div onpointerdown="startVisionImageHold(${idx}, event)"
+                       onpointerup="cancelVisionImageHold()"
+                       onpointercancel="cancelVisionImageHold()"
+                       onpointerleave="cancelVisionImageHold()"
+                       class="relative rounded-2xl overflow-hidden aspect-square bg-sky-50 border border-white shadow-sm cursor-pointer active:scale-95 transition">
+                    <img src="${src}" class="w-full h-full object-cover pointer-events-none" />
+                  </div>
+                `).join('');
+
+                document.getElementById('sanctuary-content').innerHTML = `
+                  <div class="flex items-center gap-3.5">
+                    <div class="w-16 h-16 rounded-3xl bg-white shadow-cloud flex items-center justify-center text-3xl shrink-0">${h.icon}</div>
+                    <div class="flex-1 min-w-0">
+                      <input id="sanc-title" type="text" dir="auto" value="${h.title}" class="w-full font-bold text-lg text-slate-800 bg-white rounded-xl px-3 py-1.5 border border-slate-200" />
+                    </div>
+                  </div>
+                  <div class="p-4 rounded-3xl bg-white border border-slate-100 shadow-sm space-y-2">
+                    <label class="block text-[11px] font-bold text-slate-600">🌊 Rhythm & Frequency</label>
+                    <div class="grid grid-cols-2 gap-2">
+                      <button type="button" id="sanc-freq-daily" onclick="setSanctuaryFreq('daily')" class="py-2.5 px-3 rounded-2xl text-xs font-semibold transition">☀️ Every Day</button>
+                      <button type="button" id="sanc-freq-weekly" onclick="setSanctuaryFreq('weekly')" class="py-2.5 px-3 rounded-2xl text-xs font-semibold transition">🌊 Flexible Weekly (Sun–Sat)</button>
+                    </div>
+                    <p id="sanc-freq-helper" class="text-[11px] text-slate-500"></p>
+                  </div>
+                  <div class="p-4 rounded-3xl bg-gradient-to-r from-indigo-50 to-sky-50 border border-white shadow-sm">
+                    <label class="block text-[11px] font-bold text-indigo-500 mb-1">✨ Mini Version</label>
+                    <input id="sanc-mini" type="text" dir="auto" value="${h.miniVersion}" class="w-full text-sm font-semibold text-slate-700 bg-white/80 rounded-xl px-3 py-2 border border-indigo-100" />
+                  </div>
+                  <div class="space-y-3 p-4 rounded-3xl bg-white/90 border border-white shadow-sm">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                      <h4 class="text-xs font-bold text-slate-700">🖼️ Vision Board</h4>
+                      <div class="flex items-center gap-1.5">
+                        <button onclick="openPinterestForHabit('${h.title.replace(/'/g, "")}')" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-[11px] font-bold shadow-sm">📌 Pinterest</button>
+                        <label class="px-2.5 py-1.5 rounded-xl bg-sky-100 text-sky-800 text-[11px] font-semibold cursor-pointer">
+                          + Gallery <input type="file" accept="image/*" class="hidden" onchange="handleGalleryUpload(event)" />
+                        </label>
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2.5">${imagesHtml}</div>
+                  </div>
+                  <div class="p-4 rounded-3xl bg-white border border-slate-100 shadow-sm">
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">📌 Pinned Notes</label>
+                    <textarea id="sanc-notes" rows="3" dir="auto" class="w-full lined-paper text-xs text-slate-700 rounded-xl px-3 border border-slate-100">${h.notes || ''}</textarea>
+                  </div>
+                  <button onclick="saveSanctuaryChanges()" class="w-full py-3.5 rounded-2xl bg-slate-800 text-white font-semibold text-sm shadow-md">Save Habit World ✨</button>
+                `;
+                setSanctuaryFreq(sanctuaryEditFreq);
+                document.getElementById('sanctuary-modal').classList.remove('hidden');
+              }
+
+              let visionHoldTimer = null;
+              function startVisionImageHold(index, event) {
+                event.stopPropagation();
+                clearTimeout(visionHoldTimer);
+                visionHoldTimer = setTimeout(() => {
+                  pendingDeleteVisionIndex = index;
+                  document.getElementById('confirm-vision-delete-modal').classList.remove('hidden');
+                }, 480);
+              }
+              function cancelVisionImageHold() {
+                clearTimeout(visionHoldTimer);
+              }
+
+              function confirmRemoveVisionImage() {
+                const habit = state.habits.find(item => item.id === activeSanctuaryHabitId);
+                if (habit && habit.images && pendingDeleteVisionIndex !== null) {
+                  habit.images.splice(pendingDeleteVisionIndex, 1);
+                  pendingDeleteVisionIndex = null;
+                  saveState();
+                  closeModal('confirm-vision-delete-modal');
+                  openSanctuary(activeSanctuaryHabitId);
+                  showToast('🗑️ Photo removed');
+                }
+              }
+
+              function handleGalleryUpload(event) {
+                const file = event.target.files?.[0];
+                if (!file || !activeSanctuaryHabitId) return;
+                const reader = new FileReader();
+                reader.onload = e => {
+                  const img = new Image();
+                  img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const maxDim = 540;
+                    let w = img.width, h = img.height;
+                    if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+                    else if (h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+                    canvas.width = w; canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    const habit = state.habits.find(item => item.id === activeSanctuaryHabitId);
+                    if (habit) {
+                      habit.images = habit.images || [];
+                      habit.images.push(canvas.toDataURL('image/jpeg', 0.82));
+                      saveState(); openSanctuary(activeSanctuaryHabitId);
+                      showToast('🖼️ Added photo to Vision Board!');
+                    }
+                  };
+                  img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+              }
+
+              function saveSanctuaryChanges() {
+                const habit = state.habits.find(item => item.id === activeSanctuaryHabitId);
+                if (!habit) return;
+                habit.title = document.getElementById('sanc-title').value.trim() || habit.title;
+                habit.miniVersion = document.getElementById('sanc-mini').value.trim() || habit.miniVersion;
+                habit.notes = document.getElementById('sanc-notes').value.trim();
+                habit.frequency = sanctuaryEditFreq;
+                saveState(); closeModal('sanctuary-modal'); renderCurrentTab();
+                showToast('🪐 Habit World updated!');
+              }
+
+              function deleteCurrentSanctuaryHabit() {
+                if (!activeSanctuaryHabitId) return;
+                state.habits = state.habits.filter(h => h.id !== activeSanctuaryHabitId);
+                saveState(); closeModal('sanctuary-modal'); renderCurrentTab();
+              }
+
+              function setInsightsFilter(habitId) { selectedInsightsHabitId = habitId; renderInsightsTab(); }
+
+              function getDayAverageOrHabitPercent(isoDate) {
+                if (selectedInsightsHabitId !== 'all') {
+                  const h = state.habits.find(item => item.id === selectedInsightsHabitId);
+                  return h ? getHabitEffectiveScoreForDay(h, isoDate) : 0;
+                }
+                if (state.habits.length === 0) return 0;
+                return Math.round(state.habits.reduce((acc, h) => acc + getHabitEffectiveScoreForDay(h, isoDate), 0) / state.habits.length);
+              }
+
+              function renderInsightsTab() {
+                const main = document.getElementById('main-view');
+                const insights = generateSmartInsights();
+                const now = new Date();
+                const currentYear = now.getFullYear();
+                const currentMonth = now.getMonth();
+                const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+                const firstDayOfWeek = new Date(currentYear, currentMonth, 1).getDay();
+                const monthLabel = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+                const weekHeaders = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+                  .map(d => `<div class="text-center text-[10px] font-bold text-slate-400 pb-1">${d}</div>`).join('');
+
+                let monthGridHtml = weekHeaders;
+                for (let empty = 0; empty < firstDayOfWeek; empty++) {
+                  monthGridHtml += `<div class="aspect-square rounded-xl bg-transparent"></div>`;
+                }
+                for (let day = 1; day <= daysInMonth; day++) {
+                  const d = new Date(currentYear, currentMonth, day, 12, 0, 0);
+                  const iso = toLocalIso(d);
+                  const pct = getDayAverageOrHabitPercent(iso);
+                  const isToday = iso === TODAY_ISO;
+                  const selectedHabitObj = selectedInsightsHabitId !== 'all' ? state.habits.find(x => x.id === selectedInsightsHabitId) : null;
+                  const weeklyMetBadge = selectedHabitObj && selectedHabitObj.frequency === 'weekly' && isWeeklyHabitMetForWeek(selectedHabitObj.id, iso);
+                  monthGridHtml += `
+                    <div title="${iso}: ${pct}%" style="background-color: ${getColorForPercent(pct)};"
+                         class="aspect-square rounded-xl flex items-center justify-center text-[11px] font-bold text-slate-800 ${isToday ? 'ring-2 ring-sky-500' : ''} ${weeklyMetBadge ? 'ring-1 ring-emerald-500/70' : ''}">
+                      ${day}
+                    </div>
+                  `;
+                }
+
+                let yearPixelsHtml = '';
+                for (let i = 364; i >= 0; i--) {
+                  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 12, 0, 0);
+                  const pct = getDayAverageOrHabitPercent(toLocalIso(d));
+                  yearPixelsHtml += `<div style="background-color: ${getColorForPercent(pct)};" class="w-2.5 h-2.5 rounded-[3px]"></div>`;
+                }
+                const filterPills = [
+                  `<button onclick="setInsightsFilter('all')" class="px-3.5 py-1.5 rounded-2xl text-xs font-semibold shrink-0 ${selectedInsightsHabitId === 'all' ? 'bg-slate-800 text-white' : 'bg-white/80 text-slate-600'}">✨ All</button>`,
+                  ...state.habits.map(h => `<button onclick="setInsightsFilter('${h.id}')" class="px-3.5 py-1.5 rounded-2xl text-xs font-semibold shrink-0 ${selectedInsightsHabitId === h.id ? 'bg-slate-800 text-white' : 'bg-white/80 text-slate-600'}">${h.icon} ${h.title} ${h.frequency === 'weekly' ? '(Sun–Sat)' : ''}</button>`)
+                ].join('');
+
+                main.innerHTML = `
+                  <div class="p-5 rounded-[30px] bg-gradient-to-br from-indigo-100/80 via-sky-50/90 to-purple-50/80 border border-white shadow-cloud space-y-2.5">
+                    <p class="text-xs text-slate-700 leading-relaxed">${insights.summaryText}</p>
+                    <div class="flex items-center justify-between gap-2 pt-1 text-[11px] font-semibold text-slate-700 flex-wrap">
+                      <span class="px-2.5 py-1 rounded-xl bg-white/85">🏆 Top Habit: ${insights.topHabitText}</span>
+                      <span class="px-2.5 py-1 rounded-xl bg-white/85">☀️ Best Day: ${insights.bestDayName}</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 overflow-x-auto pb-1">${filterPills}</div>
+                  <div class="p-5 rounded-[30px] glass shadow-cloud space-y-3">
+                    <div class="flex items-center justify-between">
+                      <h3 class="text-xs font-bold text-slate-800">🗓️ ${monthLabel}</h3>
+                      <span class="text-[10px] text-slate-400">Sun–Sat • Days 1–${daysInMonth}</span>
+                    </div>
+                    <div class="grid grid-cols-7 gap-1.5">${monthGridHtml}</div>
+                  </div>
+                  <div class="p-5 rounded-[30px] glass shadow-cloud space-y-3">
+                    <h3 class="text-xs font-bold text-slate-800">🌈 Year in Pixels (365 Days)</h3>
+                    <div class="flex flex-wrap gap-1">${yearPixelsHtml}</div>
+                  </div>
+                `;
+              }
+
+              function setJournalGroup(groupName) {
+                selectedJournalGroup = groupName;
+                renderJournalTab();
+              }
+
+              let noteHoldTimer = null;
+              function startNoteHold(noteId, event) {
+                clearTimeout(noteHoldTimer);
+                noteHoldTimer = setTimeout(() => {
+                  menuNoteId = noteId;
+                  document.getElementById('note-actions-modal').classList.remove('hidden');
+                }, 450);
+              }
+              function cancelNoteHold() {
+                clearTimeout(noteHoldTimer);
+              }
+              function triggerEditFromMenu() {
+                const id = menuNoteId;
+                closeModal('note-actions-modal');
+                if (id) openEditBrainDump(id);
+              }
+              function triggerDeleteFromMenu() {
+                const id = menuNoteId;
+                closeModal('note-actions-modal');
+                if (id) deleteBrainDump(id);
+              }
+
+              function renderJournalTab() {
+                const main = document.getElementById('main-view');
+                state.brainDumps = state.brainDumps || [];
+
+                const groups = Array.from(new Set(['General', ...state.brainDumps.map(n => (n.group || 'General').trim() || 'General')]));
+                const groupFilterPills = [
+                  `<button onclick="setJournalGroup('all')" class="px-3 py-1.5 rounded-2xl text-[11px] font-semibold shrink-0 ${selectedJournalGroup === 'all' ? 'bg-slate-800 text-white' : 'bg-white/85 text-slate-600'}">📚 All Groups</button>`,
+                  ...groups.map(g => `<button onclick="setJournalGroup('${g.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-2xl text-[11px] font-semibold shrink-0 ${selectedJournalGroup === g ? 'bg-indigo-600 text-white' : 'bg-white/85 text-slate-600'}">📁 ${g}</button>`)
+                ].join('');
+
+                const habitOptions = [
+                  `<option value="general">☁️ No linked habit</option>`,
+                  ...state.habits.map(h => `<option value="${h.id}">${h.icon} ${h.title}</option>`)
+                ].join('');
+
+                const filteredNotes = state.brainDumps
+                  .slice()
+                  .reverse()
+                  .filter(n => selectedJournalGroup === 'all' || ((n.group || 'General').trim() || 'General') === selectedJournalGroup);
+
+                const brainDumpsHtml = filteredNotes.map(note => {
+                  const linkedHabit = note.habitId && note.habitId !== 'general'
+                    ? state.habits.find(h => h.id === note.habitId)
+                    : null;
+                  const grp = (note.group || 'General').trim() || 'General';
+                  return `
+                    <div onpointerdown="startNoteHold('${note.id}', event)"
+                         onpointerup="cancelNoteHold()"
+                         onpointercancel="cancelNoteHold()"
+                         onpointerleave="cancelNoteHold()"
+                         class="p-4 rounded-[26px] bg-white/95 border border-white shadow-cloud space-y-2 cursor-pointer active:scale-[0.99] transition">
+                      <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">📁 ${grp}</span>
+                          ${linkedHabit ? `<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700">${linkedHabit.icon} ${linkedHabit.title}</span>` : ''}
+                        </div>
+                        <span class="text-[10px] text-slate-400">${note.dateIso} • Hold to edit/delete</span>
+                      </div>
+                      <div class="lined-paper rounded-xl px-3 text-xs text-slate-700 whitespace-pre-wrap" dir="auto">${note.text}</div>
+                    </div>
+                  `;
+                }).join('');
+
+                main.innerHTML = `
+                  <div class="p-5 rounded-[30px] bg-white/95 border border-white shadow-cloud space-y-3">
+                    <div class="grid grid-cols-2 gap-2">
+                      <div>
+                        <label class="block text-[10px] font-bold text-indigo-500 mb-1">📁 Group / Category</label>
+                        <input id="brain-dump-group-input" list="journal-group-suggestions" type="text" dir="auto" placeholder="e.g. Ideas, School..." value="${selectedJournalGroup !== 'all' ? selectedJournalGroup : ''}"
+                          class="w-full text-xs bg-indigo-50/50 text-slate-700 rounded-xl px-3 py-2 border border-indigo-100 focus:outline-none" />
+                        <datalist id="journal-group-suggestions">
+                          ${groups.map(g => `<option value="${g}">`).join('')}
+                        </datalist>
+                      </div>
+                      <div>
+                        <label class="block text-[10px] font-bold text-sky-600 mb-1">🪐 Link to Habit (Optional)</label>
+                        <select id="brain-dump-link" class="w-full text-xs bg-sky-50/70 text-slate-700 rounded-xl px-2.5 py-2 border border-sky-100 focus:outline-none">
+                          ${habitOptions}
+                        </select>
+                      </div>
+                    </div>
+                    <textarea id="brain-dump-input" rows="3" dir="auto" placeholder="Write anything on your mind..." class="w-full lined-paper rounded-2xl border border-slate-100 px-3 text-xs text-slate-700"></textarea>
+                    <button onclick="addBrainDumpNote()" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-400 text-white text-xs font-semibold">Save Note ✨</button>
+                  </div>
+                  <div class="flex items-center gap-2 overflow-x-auto pb-1">${groupFilterPills}</div>
+                  <div class="space-y-3">${brainDumpsHtml || '<div class="p-5 rounded-3xl glass text-center text-xs text-slate-400">No notes in this group yet ✨</div>'}</div>
+                `;
+              }
+
+              function addBrainDumpNote() {
+                const text = document.getElementById('brain-dump-input').value.trim();
+                const group = (document.getElementById('brain-dump-group-input')?.value || '').trim() || 'General';
+                const habitId = document.getElementById('brain-dump-link')?.value || 'general';
+                if (!text) return;
+                state.brainDumps.push({ id: 'bd_' + Date.now(), dateIso: TODAY_ISO, group, habitId, text });
+                saveState();
+                renderJournalTab();
+                showToast(`🗒️ Saved to "${group}"`);
+              }
+
+              function openEditBrainDump(id) {
+                const note = (state.brainDumps || []).find(n => n.id === id);
+                if (!note) return;
+                editingNoteId = id;
+                const habitSelect = document.getElementById('edit-note-habit');
+                habitSelect.innerHTML = [
+                  `<option value="general">☁️ No linked habit</option>`,
+                  ...state.habits.map(h => `<option value="${h.id}">${h.icon} ${h.title}</option>`)
+                ].join('');
+                document.getElementById('edit-note-group').value = note.group || 'General';
+                habitSelect.value = note.habitId || 'general';
+                document.getElementById('edit-note-text').value = note.text || '';
+                document.getElementById('edit-note-modal').classList.remove('hidden');
+              }
+
+              function saveEditedBrainDump() {
+                if (!editingNoteId) return;
+                const note = (state.brainDumps || []).find(n => n.id === editingNoteId);
+                if (!note) return;
+                const updatedText = document.getElementById('edit-note-text').value.trim();
+                if (!updatedText) return;
+                note.group = document.getElementById('edit-note-group').value.trim() || 'General';
+                note.habitId = document.getElementById('edit-note-habit').value || 'general';
+                note.text = updatedText;
+                editingNoteId = null;
+                saveState();
+                closeModal('edit-note-modal');
+                renderJournalTab();
+                showToast('✏️ Note updated!');
+              }
+
+              function deleteBrainDump(id) {
+                state.brainDumps = (state.brainDumps || []).filter(n => n.id !== id);
+                saveState();
+                renderJournalTab();
+                showToast('🗑️ Note deleted');
+              }
+
+              function syncFreqToggleUI() {
+                const dailyBtn = document.getElementById('freq-daily-btn');
+                const weeklyBtn = document.getElementById('freq-weekly-btn');
+                const helper = document.getElementById('freq-helper-text');
+                if (!dailyBtn || !weeklyBtn) return;
+
+                if (newHabitFreq === 'daily') {
+                  dailyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border-2 border-sky-400 bg-sky-100 text-sky-900 shadow-sm transition';
+                  weeklyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition';
+                  if (helper) helper.textContent = 'Expected every day.';
+                } else {
+                  weeklyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border-2 border-indigo-400 bg-indigo-100 text-indigo-900 shadow-sm transition';
+                  dailyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition';
+                  if (helper) helper.textContent = 'Expected once per week (Sun–Sat) — won’t count as a daily miss.';
+                }
+              }
+
+              function openAddHabitModal() {
+                newHabitFreq = 'daily';
+                syncFreqToggleUI();
+                document.getElementById('add-habit-modal').classList.remove('hidden');
+              }
+
+              function setNewHabitFreq(freq) {
+                newHabitFreq = freq;
+                syncFreqToggleUI();
+              }
+
+              function createNewHabit() {
+                const icon = document.getElementById('new-habit-icon').value.trim() || '🌿';
+                const title = document.getElementById('new-habit-name').value.trim();
+                const mini = document.getElementById('new-habit-mini').value.trim() || '1 minute';
+                const mantra = document.getElementById('new-habit-quote').value.trim() || 'Growing every day.';
+                if (!title) return;
+                state.habits.push({ id: 'h_' + Date.now(), icon, title, miniVersion: mini, frequency: newHabitFreq, mantra, notes: '', images: [] });
+                saveState(); closeModal('add-habit-modal'); renderCurrentTab();
+              }
+
+              function openWidgetModal() {
+                const completed = state.habits.filter(h => getHabitEffectiveScoreForDay(h, TODAY_ISO) > 0).length;
+                const pct = Math.round((completed / Math.max(state.habits.length, 1)) * 100);
+                const itemsHtml = state.habits.map(h => {
+                  const cur = getHabitEffectiveScoreForDay(h, TODAY_ISO);
+                  return `<div onclick="toggleQuickHabit('${h.id}'); openWidgetModal();" style="background-color: ${cur > 0 ? getColorForPercent(cur) : '#FFFFFF'}" class="px-3.5 py-2.5 rounded-2xl flex items-center justify-between cursor-pointer border border-slate-100"><span class="text-xs font-semibold text-slate-800 truncate">${h.icon} ${h.title}</span><span class="text-xs font-bold shrink-0">${cur > 0 ? cur + '%' : '○'}</span></div>`;
+                }).join('');
+                const miniChipsHtml = state.habits.slice(0, 4).map(h => {
+                  const cur = getHabitEffectiveScoreForDay(h, TODAY_ISO);
+                  const bg = cur > 0 ? getColorForPercent(cur) : '#FFFFFF';
+                  return `<button onclick="toggleQuickHabit('${h.id}'); openWidgetModal();" style="background-color: ${bg}" class="px-2.5 py-2 rounded-xl border border-slate-100 text-xs font-semibold text-slate-800 flex items-center gap-1.5 truncate">${h.icon}<span>${cur > 0 ? '✓' : '○'}</span></button>`;
+                }).join('');
+                document.getElementById('widget-preview-body').innerHTML = `
+                  <div class="p-4 rounded-[28px] bg-sky-50 border border-white space-y-2">
+                    <div class="flex justify-between text-xs font-bold"><span>☁️ Aura Today (Medium)</span><span>${pct}% ✨</span></div>
+                    ${itemsHtml}
+                  </div>
+                  <div class="p-3.5 rounded-[24px] bg-indigo-50/80 border border-white space-y-2">
+                    <div class="flex justify-between items-center text-[11px] font-bold text-slate-700">
+                      <span>🫧 Mini Widget (Small)</span>
+                      <span class="px-2 py-0.5 rounded-full bg-white text-sky-600">${pct}%</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5">${miniChipsHtml}</div>
+                  </div>
+                `;
+                document.getElementById('widget-modal').classList.remove('hidden');
+              }
+
+              function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+              function initAuraSafe() {
+                try {
+                  scheduleDailyReminderChecker();
+                  window.syncFromNativeWidget();
+                  renderTodayTab();
+                  saveState();
+                  window.handleIncomingNativeShare();
+                } catch (err) {
+                  const main = document.getElementById('main-view');
+                  if (main) {
+                    main.innerHTML = `<div class="p-5 rounded-3xl bg-white text-xs text-slate-700 shadow-sm">☁️ Ready to start — tap + to add your first habit!</div>`;
+                  }
+                }
+              }
+
+              if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initAuraSafe);
+              } else {
+                initAuraSafe();
+              }
+            </script>
+          </body>
+          </html>
+          EOF
 
           cat << 'EOF' > app/src/main/java/com/aura/mindfulhabits/MainActivity.kt
           package com.aura.mindfulhabits
@@ -48,18 +1660,29 @@ jobs:
           import android.content.pm.PackageManager
           import android.graphics.Bitmap
           import android.graphics.BitmapFactory
+          import android.graphics.Color
           import android.net.Uri
           import android.os.Build
           import android.os.Bundle
           import android.util.Base64
+          import android.view.Gravity
           import android.view.View
+          import android.view.ViewGroup
+          import android.webkit.CookieManager
           import android.webkit.JavascriptInterface
           import android.webkit.ValueCallback
           import android.webkit.WebChromeClient
           import android.webkit.WebSettings
           import android.webkit.WebView
           import android.webkit.WebViewClient
+          import android.widget.Button
+          import android.widget.EditText
+          import android.widget.FrameLayout
+          import android.widget.HorizontalScrollView
+          import android.widget.ImageView
+          import android.widget.LinearLayout
           import android.widget.RemoteViews
+          import android.widget.TextView
           import androidx.activity.ComponentActivity
           import androidx.activity.result.contract.ActivityResultContracts
           import androidx.core.app.ActivityCompat
@@ -504,6 +2127,11 @@ jobs:
           class MainActivity : ComponentActivity() {
               private var fileCb: ValueCallback<Array<Uri>>? = null
               private lateinit var webView: WebView
+              private lateinit var rootContainer: FrameLayout
+              private var embeddedPinOverlay: LinearLayout? = null
+              private var embeddedPinWebView: WebView? = null
+              private var embeddedStripScroll: HorizontalScrollView? = null
+              private var embeddedStripRow: LinearLayout? = null
               private var pageReady = false
 
               companion object {
@@ -574,9 +2202,283 @@ jobs:
                   }
 
                   @JavascriptInterface
-                  fun openPinterestSearch(q: String) {
-                      startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.pinterest.com/search/pins/?q=${Uri.encode(q)}")))
+                  fun openEmbeddedPinterest(url: String) {
+                      runOnUiThread {
+                          showEmbeddedPinterestBrowser(url)
+                      }
                   }
+
+                  @JavascriptInterface
+                  fun navigateEmbeddedPinterest(url: String) {
+                      runOnUiThread {
+                          embeddedPinWebView?.loadUrl(url)
+                      }
+                  }
+
+                  @JavascriptInterface
+                  fun closeEmbeddedPinterest() {
+                      runOnUiThread {
+                          hideEmbeddedPinterestBrowser()
+                      }
+                  }
+
+                  @JavascriptInterface
+                  fun extractEmbeddedPinImages() {
+                      runOnUiThread {
+                          triggerEmbeddedPinExtraction()
+                      }
+                  }
+
+                  @JavascriptInterface
+                  fun openPinterestSearch(q: String) {
+                      runOnUiThread {
+                          showEmbeddedPinterestBrowser("https://www.pinterest.com/search/pins/?q=${Uri.encode(q)}")
+                      }
+                  }
+              }
+
+              @SuppressLint("SetJavaScriptEnabled")
+              private fun createEmbeddedPinWebView(): WebView {
+                  return WebView(this).apply {
+                      settings.javaScriptEnabled = true
+                      settings.domStorageEnabled = true
+                      settings.databaseEnabled = true
+                      settings.loadWithOverviewMode = true
+                      settings.useWideViewPort = true
+                      settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                      CookieManager.getInstance().setAcceptCookie(true)
+                      CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                      webViewClient = object : WebViewClient() {
+                          override fun onPageFinished(view: WebView?, url: String?) {
+                              super.onPageFinished(view, url)
+                              injectPinCollectorScript()
+                          }
+                      }
+                  }
+              }
+
+              private fun injectPinCollectorScript() {
+                  val pinWv = embeddedPinWebView ?: return
+                  val js = """
+                      (function() {
+                        try {
+                          const found = new Set();
+                          document.querySelectorAll('img').forEach(img => {
+                            const candidates = [img.currentSrc, img.src, img.getAttribute('srcset') || ''];
+                            candidates.forEach(c => {
+                              const matches = c.match(/https?:\/\/i\.pinimg\.com\/(?:originals|736x|564x|474x|236x)\/[a-zA-Z0-9\/_-]+\.(?:jpg|jpeg|png|webp)/gi) || [];
+                              matches.forEach(m => {
+                                if (!/default_open_graph/i.test(m) && (img.naturalWidth === 0 || img.naturalWidth >= 140)) {
+                                  found.add(m.replace(/\/(236x|474x|564x)\//, '/736x/'));
+                                }
+                              });
+                            });
+                          });
+                          window.__auraPinFound = Array.from(found);
+                        } catch (e) {
+                          window.__auraPinFound = [];
+                        }
+                      })();
+                  """.trimIndent()
+                  pinWv.evaluateJavascript(js, null)
+              }
+
+              private fun triggerEmbeddedPinExtraction() {
+                  val pinWv = embeddedPinWebView ?: return
+                  val js = """
+                      (function() {
+                        const found = new Set(window.__auraPinFound || []);
+                        document.querySelectorAll('img').forEach(img => {
+                          const c = img.currentSrc || img.src || '';
+                          if (/i\.pinimg\.com/i.test(c) && !/default_open_graph/i.test(c)) {
+                            found.add(c.replace(/\/(236x|474x|564x)\//, '/736x/'));
+                          }
+                        });
+                        return JSON.stringify(Array.from(found).slice(0, 12));
+                      })();
+                  """.trimIndent()
+                  pinWv.evaluateJavascript(js) { rawResult ->
+                      try {
+                          val cleaned = rawResult?.trim() ?: "[]"
+                          val unquoted = if (cleaned.startsWith("\"") && cleaned.endsWith("\"")) {
+                              JSONObject("{\"x\":$cleaned}").getString("x")
+                          } else {
+                              cleaned
+                          }
+                          val arr = JSONArray(unquoted)
+                          val urls = mutableListOf<String>()
+                          for (i in 0 until arr.length()) {
+                              val u = arr.optString(i, "")
+                              if (u.startsWith("http")) urls.add(u)
+                          }
+                          showEmbeddedCandidateThumbnails(urls)
+                      } catch (_: Exception) {
+                          showEmbeddedCandidateThumbnails(emptyList())
+                      }
+                  }
+              }
+
+              private fun showEmbeddedCandidateThumbnails(urls: List<String>) {
+                  val scroll = embeddedStripScroll ?: return
+                  val row = embeddedStripRow ?: return
+                  row.removeAllViews()
+                  if (urls.isEmpty()) {
+                      scroll.visibility = View.GONE
+                      webView.evaluateJavascript("if(window.receiveEmbeddedPinCandidates){window.receiveEmbeddedPinCandidates([]);}", null)
+                      return
+                  }
+                  scroll.visibility = View.VISIBLE
+                  urls.take(10).forEach { imgUrl ->
+                      val thumb = ImageView(this).apply {
+                          layoutParams = LinearLayout.LayoutParams(132, 132).apply {
+                              rightMargin = 12
+                          }
+                          scaleType = ImageView.ScaleType.CENTER_CROP
+                          setBackgroundColor(Color.parseColor("#E2E8F0"))
+                          setOnClickListener {
+                              hideEmbeddedPinterestBrowser()
+                              webView.evaluateJavascript("closePinterestPicker();", null)
+                              Thread {
+                                  val dataUrl = downloadImageUrlToDataUrl(imgUrl) ?: imgUrl
+                                  AuraSyncStore.savePendingSharedImage(this@MainActivity, dataUrl)
+                                  runOnUiThread {
+                                      pushPendingSharedImageToWeb()
+                                  }
+                              }.start()
+                          }
+                      }
+                      Thread {
+                          val bmp = downloadBitmap(imgUrl)
+                          if (bmp != null) {
+                              runOnUiThread { thumb.setImageBitmap(bmp) }
+                          }
+                      }.start()
+                      row.addView(thumb)
+                  }
+              }
+
+              @SuppressLint("SetJavaScriptEnabled")
+              private fun showEmbeddedPinterestBrowser(startUrl: String) {
+                  if (embeddedPinOverlay == null) {
+                      val overlay = LinearLayout(this).apply {
+                          orientation = LinearLayout.VERTICAL
+                          setBackgroundColor(Color.parseColor("#F8FAFC"))
+                          layoutParams = FrameLayout.LayoutParams(
+                              ViewGroup.LayoutParams.MATCH_PARENT,
+                              ViewGroup.LayoutParams.MATCH_PARENT
+                          )
+                      }
+
+                      val topBar = LinearLayout(this).apply {
+                          orientation = LinearLayout.HORIZONTAL
+                          gravity = Gravity.CENTER_VERTICAL
+                          setBackgroundColor(Color.WHITE)
+                          setPadding(24, 24, 24, 20)
+                      }
+
+                      val searchBox = EditText(this).apply {
+                          hint = "Search Pinterest..."
+                          textSize = 14f
+                          setSingleLine(true)
+                          setBackgroundColor(Color.parseColor("#FFF1F2"))
+                          setPadding(24, 16, 24, 16)
+                          layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                              rightMargin = 14
+                          }
+                      }
+
+                      val goBtn = Button(this).apply {
+                          text = "Go"
+                          textSize = 13f
+                          setAllCaps(false)
+                          setOnClickListener {
+                              val q = searchBox.text.toString().trim()
+                              if (q.isNotEmpty()) {
+                                  embeddedPinWebView?.loadUrl("https://www.pinterest.com/search/pins/?q=${Uri.encode(q)}")
+                              }
+                          }
+                      }
+
+                      val closeBtn = Button(this).apply {
+                          text = "✕"
+                          textSize = 14f
+                          setAllCaps(false)
+                          setOnClickListener {
+                              hideEmbeddedPinterestBrowser()
+                              webView.evaluateJavascript("closePinterestPicker();", null)
+                          }
+                      }
+
+                      topBar.addView(searchBox)
+                      topBar.addView(goBtn)
+                      topBar.addView(closeBtn)
+
+                      val wv = createEmbeddedPinWebView().apply {
+                          layoutParams = LinearLayout.LayoutParams(
+                              ViewGroup.LayoutParams.MATCH_PARENT,
+                              0,
+                              1f
+                          )
+                      }
+                      embeddedPinWebView = wv
+
+                      val stripRow = LinearLayout(this).apply {
+                          orientation = LinearLayout.HORIZONTAL
+                          setPadding(20, 12, 20, 12)
+                          gravity = Gravity.CENTER_VERTICAL
+                      }
+                      embeddedStripRow = stripRow
+
+                      val stripScroll = HorizontalScrollView(this).apply {
+                          visibility = View.GONE
+                          setBackgroundColor(Color.parseColor("#F1F5F9"))
+                          layoutParams = LinearLayout.LayoutParams(
+                              ViewGroup.LayoutParams.MATCH_PARENT,
+                              156
+                          )
+                          addView(stripRow)
+                      }
+                      embeddedStripScroll = stripScroll
+
+                      val bottomBar = LinearLayout(this).apply {
+                          orientation = LinearLayout.HORIZONTAL
+                          gravity = Gravity.CENTER
+                          setBackgroundColor(Color.WHITE)
+                          setPadding(24, 18, 24, 24)
+                      }
+
+                      val useBtn = Button(this).apply {
+                          text = "📌 Use This Pin Photo"
+                          textSize = 15f
+                          setAllCaps(false)
+                          setTextColor(Color.WHITE)
+                          setBackgroundColor(Color.parseColor("#F43F5E"))
+                          layoutParams = LinearLayout.LayoutParams(
+                              ViewGroup.LayoutParams.MATCH_PARENT,
+                              112
+                          )
+                          setOnClickListener {
+                              triggerEmbeddedPinExtraction()
+                          }
+                      }
+                      bottomBar.addView(useBtn)
+
+                      overlay.addView(topBar)
+                      overlay.addView(wv)
+                      overlay.addView(stripScroll)
+                      overlay.addView(bottomBar)
+
+                      rootContainer.addView(overlay)
+                      embeddedPinOverlay = overlay
+                  }
+
+                  embeddedStripScroll?.visibility = View.GONE
+                  embeddedPinOverlay?.visibility = View.VISIBLE
+                  embeddedPinWebView?.loadUrl(startUrl)
+              }
+
+              private fun hideEmbeddedPinterestBrowser() {
+                  embeddedPinOverlay?.visibility = View.GONE
               }
 
               @SuppressLint("SetJavaScriptEnabled")
@@ -585,7 +2487,18 @@ jobs:
                   activeInstance = this
                   requestNotificationPermissionIfNeeded()
 
+                  rootContainer = FrameLayout(this).apply {
+                      layoutParams = FrameLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT,
+                          ViewGroup.LayoutParams.MATCH_PARENT
+                      )
+                  }
+
                   webView = WebView(this).apply {
+                      layoutParams = FrameLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT,
+                          ViewGroup.LayoutParams.MATCH_PARENT
+                      )
                       settings.javaScriptEnabled = true
                       settings.domStorageEnabled = true
                       settings.allowFileAccess = true
@@ -607,7 +2520,8 @@ jobs:
                           }
                       }
                   }
-                  setContentView(webView)
+                  rootContainer.addView(webView)
+                  setContentView(rootContainer)
                   webView.loadUrl("file:///android_asset/index.html")
                   handleIncomingShareIntent(intent)
               }
@@ -713,7 +2627,7 @@ jobs:
                   }
               }
 
-              private fun downloadImageUrlToDataUrl(imgUrl: String): String? {
+              private fun downloadBitmap(imgUrl: String): Bitmap? {
                   return try {
                       val cleanImg = imgUrl.replace(Regex("/(236x|474x|564x)/"), "/736x/")
                       val conn = (URL(cleanImg).openConnection() as HttpURLConnection).apply {
@@ -724,10 +2638,14 @@ jobs:
                       }
                       val bmp = conn.inputStream.use { BitmapFactory.decodeStream(it) }
                       conn.disconnect()
-                      bitmapToCompressedDataUrl(bmp)
+                      bmp
                   } catch (_: Exception) {
                       null
                   }
+              }
+
+              private fun downloadImageUrlToDataUrl(imgUrl: String): String? {
+                  return bitmapToCompressedDataUrl(downloadBitmap(imgUrl))
               }
 
               private fun extractImageUrlFromHtml(html: String): String {
@@ -856,8 +2774,8 @@ jobs:
               applicationId = "com.aura.mindfulhabits"
               minSdk = 26
               targetSdk = 35
-              versionCode = 21
-              versionName = "1.20"
+              versionCode = 22
+              versionName = "1.21"
             }
 
             compileOptions {
@@ -905,7 +2823,7 @@ jobs:
                 </intent-filter>
                 <intent-filter>
                   <action android:name="android.intent.action.SEND" />
-                  <category android:name="android.intent.category.DEFAULT" />
+                  <category android:name="android:intent.category.DEFAULT" />
                   <data android:mimeType="text/plain" />
                 </intent-filter>
               </activity>
@@ -1136,4 +3054,3 @@ jobs:
         with:
           name: Aura-Mindful-App-APK
           path: app/build/outputs/apk/debug/app-debug.apk
- 
