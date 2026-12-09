@@ -256,11 +256,16 @@ class AuraWidgetReceiver : AppWidgetProvider() {
                     if (slot < visibleHabits.size) {
                         val habit = visibleHabits[slot]
                         val isDone = habit.percent > 0
-                        val shortTitle = habit.title.split("/").first().trim().take(8)
-                        val label = if (isDone) "${habit.icon} $shortTitle ✓" else "${habit.icon} $shortTitle"
+                        val shortTitle = habit.title.split("/").first().trim().take(9)
+                        val label = "${habit.icon} $shortTitle"
 
                         views.setViewVisibility(pillId, View.VISIBLE)
                         views.setTextViewText(pillId, label)
+                        views.setInt(
+                            pillId,
+                            "setBackgroundResource",
+                            if (isDone) R.drawable.bg_pill_done else R.drawable.bg_pill_mist
+                        )
                         views.setOnClickPendingIntent(
                             pillId,
                             broadcastIntent(context, 4200 + slot, ACTION_TOGGLE_HABIT, habit.id)
