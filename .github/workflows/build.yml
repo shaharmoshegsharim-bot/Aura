@@ -1079,4 +1079,3 @@ jobs:
         with:
           name: Aura-Mindful-App-APK
           path: app/build/outputs/apk/debug/app-debug.apk
- 
