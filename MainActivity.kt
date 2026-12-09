@@ -34,7 +34,7 @@ data class WidgetHabitItem(
 )
 
 object AuraSyncStore {
-    private const val PREFS = "aura_widget_sync_final"
+    private const val PREFS = "aura_widget_sync_safe"
 
     private val MOTIVATIONAL_QUOTES = listOf(
         "Small steps every day build who you are becoming ✨",
@@ -170,23 +170,25 @@ class AuraWidgetReceiver : AppWidgetProvider() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
-        when (intent.action) {
-            ACTION_TOGGLE_HABIT -> {
-                val habitId = intent.getStringExtra(EXTRA_HABIT_ID) ?: return
-                AuraSyncStore.toggleHabitFromWidget(context, habitId)
-                refreshAllWidgets(context)
+        try {
+            super.onReceive(context, intent)
+            when (intent.action) {
+                ACTION_TOGGLE_HABIT -> {
+                    val habitId = intent.getStringExtra(EXTRA_HABIT_ID) ?: return
+                    AuraSyncStore.toggleHabitFromWidget(context, habitId)
+                    refreshAllWidgets(context)
+                }
+                ACTION_NEXT_QUOTE -> {
+                    AuraSyncStore.nextQuote(context)
+                    refreshAllWidgets(context)
+                }
+                ACTION_NEXT_PAGE -> {
+                    val total = AuraSyncStore.loadHabits(context).size
+                    AuraSyncStore.nextPage(context, total)
+                    refreshAllWidgets(context)
+                }
             }
-            ACTION_NEXT_QUOTE -> {
-                AuraSyncStore.nextQuote(context)
-                refreshAllWidgets(context)
-            }
-            ACTION_NEXT_PAGE -> {
-                val total = AuraSyncStore.loadHabits(context).size
-                AuraSyncStore.nextPage(context, total)
-                refreshAllWidgets(context)
-            }
-        }
+        } catch (_: Exception) {}
     }
 
     companion object {
@@ -283,11 +285,13 @@ class AuraWidgetReceiver : AppWidgetProvider() {
 
 class MainActivity : ComponentActivity() {
     private var fileCb: ValueCallback<Array<Uri>>? = null
-    private lateinit var webView: WebView
+    private var webView: WebView? = null
     private var pageReady = false
 
     private val picker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
-        fileCb?.onReceiveValue(if (res.resultCode == Activity.RESULT_OK) res.data?.data?.let { arrayOf(it) } else null)
+        try {
+            fileCb?.onReceiveValue(if (res.resultCode == Activity.RESULT_OK) res.data?.data?.let { arrayOf(it) } else null)
+        } catch (_: Exception) {}
         fileCb = null
     }
 
@@ -307,47 +311,63 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun openPinterestSearch(q: String) {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.pinterest.com/search/pins/?q=${Uri.encode(q)}")))
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.pinterest.com/search/pins/?q=${Uri.encode(q)}")))
+            } catch (_: Exception) {}
         }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        webView = WebView(this).apply {
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.allowFileAccess = true
-            settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-            addJavascriptInterface(Bridge(), "AndroidBridge")
-            webViewClient = object : WebViewClient() {
+        try {
+            val wv = WebView(this)
+            wv.settings.javaScriptEnabled = true
+            wv.settings.domStorageEnabled = true
+            wv.settings.allowFileAccess = true
+            wv.settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+            wv.addJavascriptInterface(Bridge(), "AndroidBridge")
+            wv.webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
                     pageReady = true
                     pushPendingWidgetChangesToWeb()
                 }
             }
-            webChromeClient = object : WebChromeClient() {
+            wv.webChromeClient = object : WebChromeClient() {
                 override fun onShowFileChooser(v: WebView?, cb: ValueCallback<Array<Uri>>?, p: FileChooserParams?): Boolean {
-                    fileCb?.onReceiveValue(null); fileCb = cb
-                    picker.launch(Intent(Intent.ACTION_GET_CONTENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "image/*" })
-                    return true
+                    fileCb?.onReceiveValue(null)
+                    fileCb = cb
+                    return try {
+                        picker.launch(Intent(Intent.ACTION_GET_CONTENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "image/*"
+                        })
+                        true
+                    } catch (_: Exception) {
+                        false
+                    }
                 }
             }
-        }
-        setContentView(webView)
-        webView.loadUrl("file:///android_asset/index.html")
+            webView = wv
+            setContentView(wv)
+            wv.loadUrl("file:///android_asset/index.html")
+        } catch (_: Exception) {}
     }
 
     override fun onResume() {
         super.onResume()
-        AuraWidgetReceiver.refreshAllWidgets(this)
-        if (pageReady) {
-            pushPendingWidgetChangesToWeb()
-        }
+        try {
+            AuraWidgetReceiver.refreshAllWidgets(this)
+            if (pageReady) {
+                pushPendingWidgetChangesToWeb()
+            }
+        } catch (_: Exception) {}
     }
 
     private fun pushPendingWidgetChangesToWeb() {
-        webView.evaluateJavascript("if(window.syncFromNativeWidget){window.syncFromNativeWidget();}", null)
+        try {
+            webView?.evaluateJavascript("if(window.syncFromNativeWidget){window.syncFromNativeWidget();}", null)
+        } catch (_: Exception) {}
     }
 }
