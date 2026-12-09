@@ -76,8 +76,8 @@ jobs:
               applicationId = "com.aura.mindfulhabits"
               minSdk = 26
               targetSdk = 35
-              versionCode = 6
-              versionName = "1.5"
+              versionCode = 7
+              versionName = "1.6"
             }
 
             compileOptions {
@@ -116,7 +116,7 @@ jobs:
                 android:launchMode="singleTask">
                 <intent-filter>
                   <action android:name="android.intent.action.MAIN" />
-                  <category android:name="android:intent.category.LAUNCHER" />
+                  <category android:name="android.intent.category.LAUNCHER" />
                 </intent-filter>
               </activity>
               <receiver
@@ -240,4 +240,3 @@ jobs:
         with:
           name: Aura-Mindful-App-APK
           path: app/build/outputs/apk/debug/app-debug.apk
- 
