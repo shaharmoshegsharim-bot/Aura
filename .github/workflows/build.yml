@@ -179,6 +179,14 @@ jobs:
           </shape>
           EOF
 
+          cat << 'EOF' > app/src/main/res/drawable/bg_pill_done.xml
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+            <solid android:color="#F0FDF9" />
+            <corners android:radius="12dp" />
+            <stroke android:width="2dp" android:color="#34D399" />
+          </shape>
+          EOF
+
           cat << 'EOF' > app/src/main/res/layout/aura_widget_layout.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
