@@ -176,14 +176,17 @@ jobs:
                 </div>
               </div>
 
-              <!-- Long-Press Seek Modal -->
+              <!-- Long-Press Seek Modal (Supports Today or Any Calendar Date!) -->
               <div id="seek-modal" class="hidden fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-50 flex items-end justify-center p-4">
                 <div class="bg-white/95 backdrop-blur-xl w-full rounded-[32px] p-6 shadow-cloud-lg border border-white pop-in">
                   <div class="flex items-center justify-between mb-3">
                     <div class="flex items-center gap-2.5 min-w-0">
                       <span id="seek-habit-icon" class="text-2xl bg-sky-50 w-11 h-11 rounded-2xl flex items-center justify-center shrink-0">🧘‍♀️</span>
                       <div class="min-w-0">
-                        <h3 id="seek-habit-name" class="font-bold text-slate-800 text-base truncate" dir="auto">Workout</h3>
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <h3 id="seek-habit-name" class="font-bold text-slate-800 text-base truncate" dir="auto">Workout</h3>
+                          <span id="seek-date-badge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 shrink-0">Today</span>
+                        </div>
                         <p id="seek-habit-mini" class="text-xs text-slate-500 truncate" dir="auto">Mini: 1 push-up</p>
                       </div>
                     </div>
@@ -243,10 +246,12 @@ jobs:
                     </div>
                     <div>
                       <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">Rhythm & Flexibility</label>
-                      <div class="grid grid-cols-2 gap-2">
-                        <button type="button" id="freq-daily-btn" onclick="setNewHabitFreq('daily')" class="py-2.5 px-3 rounded-2xl text-xs font-semibold border-2 border-sky-400 bg-sky-100 text-sky-900 shadow-sm transition">☀️ Every Day</button>
-                        <button type="button" id="freq-weekly-btn" onclick="setNewHabitFreq('weekly')" class="py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition">🌊 Flexible Weekly (Sun–Sat)</button>
+                      <div class="grid grid-cols-3 gap-2">
+                        <button type="button" id="freq-daily-btn" onclick="setNewHabitFreq('daily')" class="py-2.5 px-2 rounded-2xl text-xs font-semibold border-2 border-sky-400 bg-sky-100 text-sky-900 shadow-sm transition">☀️ Every Day</button>
+                        <button type="button" id="freq-weekly-btn" onclick="setNewHabitFreq('weekly')" class="py-2.5 px-2 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition">🌊 1x/Week</button>
+                        <button type="button" id="freq-days-btn" onclick="setNewHabitFreq('days')" class="py-2.5 px-2 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition">📅 Specific Days</button>
                       </div>
+                      <div id="new-days-picker" class="hidden grid grid-cols-7 gap-1.5 mt-2.5"></div>
                       <p id="freq-helper-text" class="text-[11px] text-slate-500 mt-1.5">Expected every day.</p>
                     </div>
                     <div>
@@ -349,6 +354,8 @@ jobs:
 
             <script>
               const STORAGE_KEY = 'aura_sanctuary_state_v7';
+              const DAY_SHORT_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+              const DAY_HE_LABELS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
 
               function toLocalIso(dateObj) {
                 const y = dateObj.getFullYear();
@@ -395,13 +402,16 @@ jobs:
               let selectedInsightsHabitId = 'all';
               let selectedJournalGroup = 'all';
               let activeSeekHabitId = null;
+              let activeSeekDateIso = TODAY_ISO;
               let activeSanctuaryHabitId = null;
               let sanctuaryEditFreq = 'daily';
+              let sanctuarySelectedDays = [0, 1, 2, 3, 4, 5, 6];
               let pendingDeleteVisionIndex = null;
               let pendingSharedImageValue = null;
               let menuNoteId = null;
               let editingNoteId = null;
               let newHabitFreq = 'daily';
+              let newHabitSelectedDays = [0, 2, 4];
               let reminderIntervalId = null;
               let triggeredReminderKeys = {};
               let activeQuoteIndex = getDailyRotatingQuoteIndex();
@@ -425,6 +435,22 @@ jobs:
 
               function isWeeklyHabitMetForWeek(habitId, isoDate) {
                 return getWeeklyMaxPercent(habitId, isoDate) > 0;
+              }
+
+              function isHabitScheduledOnDate(habit, isoDate) {
+                if (!habit) return true;
+                if (habit.frequency === 'days') {
+                  const days = Array.isArray(habit.daysOfWeek) && habit.daysOfWeek.length > 0 ? habit.daysOfWeek : [0,1,2,3,4,5,6];
+                  const dow = parseLocalDate(isoDate).getDay();
+                  return days.includes(dow);
+                }
+                return true;
+              }
+
+              function formatHabitDaysBadge(habit) {
+                if (!habit || habit.frequency !== 'days') return '';
+                const days = Array.isArray(habit.daysOfWeek) && habit.daysOfWeek.length > 0 ? habit.daysOfWeek : [0,1,2,3,4,5,6];
+                return days.slice().sort((a,b)=>a-b).map(d => DAY_SHORT_LABELS[d]).join(', ');
               }
 
               function getDailyRotatingQuoteIndex() {
@@ -461,7 +487,10 @@ jobs:
                   const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('aura_sanctuary_state_v6') || localStorage.getItem('aura_sanctuary_state_v5') || localStorage.getItem('aura_sanctuary_state_v4') || localStorage.getItem('aura_sanctuary_state_v3');
                   if (raw) {
                     const parsed = JSON.parse(raw);
-                    parsed.habits = Array.isArray(parsed.habits) ? parsed.habits : [];
+                    parsed.habits = Array.isArray(parsed.habits) ? parsed.habits.map(h => ({
+                      ...h,
+                      daysOfWeek: Array.isArray(h.daysOfWeek) ? h.daysOfWeek : [0,1,2,3,4,5,6]
+                    })) : [];
                     parsed.logs = parsed.logs && typeof parsed.logs === 'object' ? parsed.logs : {};
                     parsed.brainDumps = (Array.isArray(parsed.brainDumps) ? parsed.brainDumps : []).map(n => ({
                       ...n,
@@ -486,13 +515,13 @@ jobs:
                   habits: [
                     {
                       id: 'h1', icon: '🧘‍♀️', title: 'Workout / אימון בוקר', miniVersion: '1 push-up / שכיבת שמיכה אחת',
-                      frequency: 'daily', mantra: 'I move my body out of love, not punishment.',
+                      frequency: 'daily', daysOfWeek: [0,1,2,3,4,5,6], mantra: 'I move my body out of love, not punishment.',
                       notes: 'Keep workout clothes ready the night before. Even 1 push-up counts!',
                       images: []
                     },
                     {
                       id: 'h2', icon: '🧺', title: 'Tidy My Room / לסדר את החדר', miniVersion: 'Put 3 items back in place',
-                      frequency: 'weekly', mantra: 'A serene room creates a serene mind.',
+                      frequency: 'weekly', daysOfWeek: [0,1,2,3,4,5,6], mantra: 'A serene room creates a serene mind.',
                       notes: 'Flexible weekly habit — once per week (Sun–Sat), any day.',
                       images: []
                     }
@@ -917,6 +946,9 @@ jobs:
                 for (let i = 0; i < 365; i++) {
                   const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 12, 0, 0);
                   const iso = toLocalIso(d);
+                  if (habit && habit.frequency === 'days' && !isHabitScheduledOnDate(habit, iso)) {
+                    continue;
+                  }
                   const log = state.logs[`${habitId}_${iso}`];
                   if (log && log.percent > 0) streak++;
                   else if (i > 0) break;
@@ -954,13 +986,16 @@ jobs:
                   let dayCount = 0;
 
                   state.habits.forEach(h => {
+                    const scheduled = isHabitScheduledOnDate(h, iso);
                     const pct = getHabitEffectiveScoreForDay(h, iso);
-                    daySum += pct;
-                    dayCount++;
-                    totalTrackedSlots++;
-                    totalCompletionScore += pct;
+                    if (scheduled || pct > 0) {
+                      daySum += pct;
+                      dayCount++;
+                      totalTrackedSlots++;
+                      totalCompletionScore += pct;
+                    }
 
-                    if (h.frequency !== 'weekly' && i > 0) {
+                    if (h.frequency !== 'weekly' && scheduled && i > 0) {
                       dayTotals[dow]++;
                       if (pct === 0) dayMisses[dow]++;
                     }
@@ -1047,18 +1082,21 @@ jobs:
 
               function renderTodayTab() {
                 const main = document.getElementById('main-view');
-                const totalHabits = state.habits.length;
-                const sumPct = state.habits.reduce((acc, h) => acc + getHabitEffectiveScoreForDay(h, TODAY_ISO), 0);
+                const todayHabits = state.habits.filter(h => isHabitScheduledOnDate(h, TODAY_ISO));
+                const activeList = todayHabits.length > 0 ? todayHabits : state.habits;
+                const totalHabits = activeList.length;
+                const sumPct = activeList.reduce((acc, h) => acc + getHabitEffectiveScoreForDay(h, TODAY_ISO), 0);
                 const dailyProgress = totalHabits > 0 ? Math.round(sumPct / totalHabits) : 0;
                 const activeQuote = getAdaptiveQuote(dailyProgress);
                 const bestStreak = state.habits.reduce((max, h) => Math.max(max, calculateStreak(h.id)), 0);
                 const radius = 26, circumference = 2 * Math.PI * radius;
                 const offset = circumference - (dailyProgress / 100) * circumference;
 
-                const cardsHtml = state.habits.map(h => {
+                const cardsHtml = activeList.map(h => {
                   const directLog = state.logs[`${h.id}_${TODAY_ISO}`];
                   const pct = directLog ? directLog.percent : 0;
                   const isWeekly = h.frequency === 'weekly';
+                  const isSpecificDays = h.frequency === 'days';
                   const weeklyDone = isWeekly && isWeeklyHabitMetForWeek(h.id, TODAY_ISO);
                   const isDone = isWeekly ? weeklyDone : (pct > 0);
                   const displayPct = isWeekly ? (pct > 0 ? pct : getWeeklyMaxPercent(h.id, TODAY_ISO)) : pct;
@@ -1067,6 +1105,10 @@ jobs:
                   const statusText = isWeekly
                     ? (weeklyDone ? `1x/wk Met (${displayPct || 100}%)` : 'Flexible: 1x (Sun–Sat)')
                     : (isDone ? `Completed (${pct}%)` : 'Tap to complete • Hold for %');
+
+                  const badgeHtml = isWeekly
+                    ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-sky-600 shrink-0">Sun–Sat 🌊</span>'
+                    : (isSpecificDays ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-indigo-600 shrink-0">${formatHabitDaysBadge(h)} 📅</span>` : '');
 
                   return `
                     <div onpointerdown="startPointerHold('${h.id}', event)"
@@ -1080,7 +1122,7 @@ jobs:
                       <div class="flex-1 min-w-0">
                         <div class="flex items-center gap-1.5 min-w-0">
                           <h3 class="font-bold text-slate-800 text-[15px] truncate ${isDone ? 'line-through decoration-slate-500/60' : ''}" dir="auto">${h.title}</h3>
-                          ${isWeekly ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-sky-600 shrink-0">Sun–Sat 🌊</span>' : ''}
+                          ${badgeHtml}
                         </div>
                         <p class="text-xs text-slate-600 truncate mt-0.5" dir="auto">✨ Mini: ${h.miniVersion}</p>
                         <div class="flex items-center gap-2 mt-1.5 text-[11px] font-semibold text-slate-700 flex-wrap">
@@ -1129,7 +1171,7 @@ jobs:
                 holdTimer = setTimeout(() => {
                   isLongPress = true;
                   activeHoldHabitId = null;
-                  openSeekModal(habitId);
+                  openSeekModal(habitId, TODAY_ISO);
                 }, 420);
               }
               function endPointerHold(habitId) {
@@ -1154,16 +1196,19 @@ jobs:
                 showToast(next > 0 ? '✅ Habit completed! Great job 🌿' : '↩️ Marked as not done yet');
               }
 
-              function openSeekModal(habitId) {
+              function openSeekModal(habitId, targetDateIso = TODAY_ISO) {
                 const h = state.habits.find(item => item.id === habitId);
                 if (!h) return;
                 activeSeekHabitId = habitId;
-                const pct = state.logs[`${habitId}_${TODAY_ISO}`]?.percent || 50;
+                activeSeekDateIso = targetDateIso || TODAY_ISO;
+                const existingLog = state.logs[`${habitId}_${activeSeekDateIso}`];
+                const pct = existingLog ? (existingLog.percent || 0) : 50;
                 document.getElementById('seek-habit-icon').textContent = h.icon;
                 document.getElementById('seek-habit-name').textContent = h.title;
+                document.getElementById('seek-date-badge').textContent = activeSeekDateIso === TODAY_ISO ? 'Today' : `📅 ${activeSeekDateIso}`;
                 document.getElementById('seek-habit-mini').textContent = `Mini: ${h.miniVersion}`;
                 document.getElementById('seek-range').value = pct;
-                document.getElementById('seek-note-input').value = state.logs[`${habitId}_${TODAY_ISO}`]?.note || '';
+                document.getElementById('seek-note-input').value = existingLog?.note || '';
                 updateSeekPreview(pct);
                 document.getElementById('seek-modal').classList.remove('hidden');
               }
@@ -1177,27 +1222,81 @@ jobs:
 
               function saveSeekProgress() {
                 if (!activeSeekHabitId) return;
+                const targetDate = activeSeekDateIso || TODAY_ISO;
                 const pct = parseInt(document.getElementById('seek-range').value, 10);
                 const note = document.getElementById('seek-note-input').value.trim();
-                state.logs[`${activeSeekHabitId}_${TODAY_ISO}`] = { habitId: activeSeekHabitId, dateIso: TODAY_ISO, percent: pct, note };
-                saveState(); closeModal('seek-modal'); renderCurrentTab();
+                state.logs[`${activeSeekHabitId}_${targetDate}`] = { habitId: activeSeekHabitId, dateIso: targetDate, percent: pct, note };
+                saveState();
+                closeModal('seek-modal');
+                renderCurrentTab();
+                showToast(targetDate === TODAY_ISO ? '✨ Saved today!' : `📅 Updated ${targetDate} (${pct}%)!`);
+              }
+
+              function renderDayChipsGrid(containerId, selectedArray, toggleFnName) {
+                const el = document.getElementById(containerId);
+                if (!el) return;
+                el.innerHTML = [0, 1, 2, 3, 4, 5, 6].map(d => {
+                  const active = selectedArray.includes(d);
+                  return `
+                    <button type="button" onclick="${toggleFnName}(${d})" class="py-2 rounded-xl text-[11px] font-bold border transition ${active ? 'bg-indigo-500 text-white border-indigo-500 shadow-sm' : 'bg-white text-slate-600 border-slate-200'}">
+                      <div>${DAY_SHORT_LABELS[d]}</div>
+                      <div class="text-[9px] opacity-80">${DAY_HE_LABELS[d]}</div>
+                    </button>
+                  `;
+                }).join('');
+              }
+
+              function toggleNewHabitDay(d) {
+                if (newHabitSelectedDays.includes(d)) {
+                  if (newHabitSelectedDays.length > 1) {
+                    newHabitSelectedDays = newHabitSelectedDays.filter(x => x !== d);
+                  }
+                } else {
+                  newHabitSelectedDays.push(d);
+                }
+                renderDayChipsGrid('new-days-picker', newHabitSelectedDays, 'toggleNewHabitDay');
+              }
+
+              function toggleSanctuaryDay(d) {
+                if (sanctuarySelectedDays.includes(d)) {
+                  if (sanctuarySelectedDays.length > 1) {
+                    sanctuarySelectedDays = sanctuarySelectedDays.filter(x => x !== d);
+                  }
+                } else {
+                  sanctuarySelectedDays.push(d);
+                }
+                renderDayChipsGrid('sanc-days-picker', sanctuarySelectedDays, 'toggleSanctuaryDay');
               }
 
               function setSanctuaryFreq(freq) {
                 sanctuaryEditFreq = freq;
                 const dailyBtn = document.getElementById('sanc-freq-daily');
                 const weeklyBtn = document.getElementById('sanc-freq-weekly');
+                const daysBtn = document.getElementById('sanc-freq-days');
+                const picker = document.getElementById('sanc-days-picker');
                 const helper = document.getElementById('sanc-freq-helper');
-                if (!dailyBtn || !weeklyBtn) return;
+                if (!dailyBtn || !weeklyBtn || !daysBtn) return;
 
-                if (freq === 'daily') {
-                  dailyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border-2 border-sky-400 bg-sky-100 text-sky-900 shadow-sm transition';
-                  weeklyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition';
-                  if (helper) helper.textContent = 'Expected every day.';
-                } else {
-                  weeklyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border-2 border-indigo-400 bg-indigo-100 text-indigo-900 shadow-sm transition';
-                  dailyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition';
-                  if (helper) helper.textContent = 'Expected once per week (Sun–Sat) — won’t count as a daily miss.';
+                const activeCls = 'py-2 px-2 rounded-2xl text-xs font-semibold border-2 border-indigo-400 bg-indigo-100 text-indigo-900 shadow-sm transition';
+                const idleCls = 'py-2 px-2 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition';
+
+                dailyBtn.className = freq === 'daily' ? activeCls : idleCls;
+                weeklyBtn.className = freq === 'weekly' ? activeCls : idleCls;
+                daysBtn.className = freq === 'days' ? activeCls : idleCls;
+
+                if (picker) {
+                  if (freq === 'days') {
+                    picker.classList.remove('hidden');
+                    renderDayChipsGrid('sanc-days-picker', sanctuarySelectedDays, 'toggleSanctuaryDay');
+                  } else {
+                    picker.classList.add('hidden');
+                  }
+                }
+
+                if (helper) {
+                  if (freq === 'daily') helper.textContent = 'Expected every day.';
+                  else if (freq === 'weekly') helper.textContent = 'Expected once per week (Sun–Sat) — won’t count as a daily miss.';
+                  else helper.textContent = 'Only appears on your chosen days of the week.';
                 }
               }
 
@@ -1205,7 +1304,8 @@ jobs:
                 const h = state.habits.find(item => item.id === habitId);
                 if (!h) return;
                 activeSanctuaryHabitId = habitId;
-                sanctuaryEditFreq = h.frequency === 'weekly' ? 'weekly' : 'daily';
+                sanctuaryEditFreq = h.frequency === 'weekly' ? 'weekly' : (h.frequency === 'days' ? 'days' : 'daily');
+                sanctuarySelectedDays = Array.isArray(h.daysOfWeek) && h.daysOfWeek.length > 0 ? h.daysOfWeek.slice() : [0,1,2,3,4,5,6];
 
                 const imagesHtml = (h.images || []).map((src, idx) => `
                   <div onpointerdown="startVisionImageHold(${idx}, event)"
@@ -1226,10 +1326,12 @@ jobs:
                   </div>
                   <div class="p-4 rounded-3xl bg-white border border-slate-100 shadow-sm space-y-2">
                     <label class="block text-[11px] font-bold text-slate-600">🌊 Rhythm & Frequency</label>
-                    <div class="grid grid-cols-2 gap-2">
-                      <button type="button" id="sanc-freq-daily" onclick="setSanctuaryFreq('daily')" class="py-2.5 px-3 rounded-2xl text-xs font-semibold transition">☀️ Every Day</button>
-                      <button type="button" id="sanc-freq-weekly" onclick="setSanctuaryFreq('weekly')" class="py-2.5 px-3 rounded-2xl text-xs font-semibold transition">🌊 Flexible Weekly (Sun–Sat)</button>
+                    <div class="grid grid-cols-3 gap-2">
+                      <button type="button" id="sanc-freq-daily" onclick="setSanctuaryFreq('daily')" class="py-2 px-2 rounded-2xl text-xs font-semibold transition">☀️ Every Day</button>
+                      <button type="button" id="sanc-freq-weekly" onclick="setSanctuaryFreq('weekly')" class="py-2 px-2 rounded-2xl text-xs font-semibold transition">🌊 1x/Week</button>
+                      <button type="button" id="sanc-freq-days" onclick="setSanctuaryFreq('days')" class="py-2 px-2 rounded-2xl text-xs font-semibold transition">📅 Specific Days</button>
                     </div>
+                    <div id="sanc-days-picker" class="hidden grid grid-cols-7 gap-1.5 pt-2"></div>
                     <p id="sanc-freq-helper" class="text-[11px] text-slate-500"></p>
                   </div>
                   <div class="p-4 rounded-3xl bg-gradient-to-r from-indigo-50 to-sky-50 border border-white shadow-sm">
@@ -1317,6 +1419,7 @@ jobs:
                 habit.miniVersion = document.getElementById('sanc-mini').value.trim() || habit.miniVersion;
                 habit.notes = document.getElementById('sanc-notes').value.trim();
                 habit.frequency = sanctuaryEditFreq;
+                habit.daysOfWeek = sanctuarySelectedDays.slice();
                 saveState(); closeModal('sanctuary-modal'); renderCurrentTab();
                 showToast('🪐 Habit World updated!');
               }
@@ -1334,8 +1437,26 @@ jobs:
                   const h = state.habits.find(item => item.id === selectedInsightsHabitId);
                   return h ? getHabitEffectiveScoreForDay(h, isoDate) : 0;
                 }
-                if (state.habits.length === 0) return 0;
-                return Math.round(state.habits.reduce((acc, h) => acc + getHabitEffectiveScoreForDay(h, isoDate), 0) / state.habits.length);
+                const scheduledHabits = state.habits.filter(h => isHabitScheduledOnDate(h, isoDate));
+                const list = scheduledHabits.length > 0 ? scheduledHabits : state.habits;
+                if (list.length === 0) return 0;
+                return Math.round(list.reduce((acc, h) => acc + getHabitEffectiveScoreForDay(h, isoDate), 0) / list.length);
+              }
+
+              let calendarLongPressTimer = null;
+              function startCalendarDayHold(isoDate, event) {
+                event.stopPropagation();
+                clearTimeout(calendarLongPressTimer);
+                calendarLongPressTimer = setTimeout(() => {
+                  const targetHabitId = selectedInsightsHabitId !== 'all'
+                    ? selectedInsightsHabitId
+                    : (state.habits[0]?.id || null);
+                  if (!targetHabitId) return;
+                  openSeekModal(targetHabitId, isoDate);
+                }, 420);
+              }
+              function cancelCalendarDayHold() {
+                clearTimeout(calendarLongPressTimer);
               }
 
               function renderInsightsTab() {
@@ -1362,8 +1483,13 @@ jobs:
                   const selectedHabitObj = selectedInsightsHabitId !== 'all' ? state.habits.find(x => x.id === selectedInsightsHabitId) : null;
                   const weeklyMetBadge = selectedHabitObj && selectedHabitObj.frequency === 'weekly' && isWeeklyHabitMetForWeek(selectedHabitObj.id, iso);
                   monthGridHtml += `
-                    <div title="${iso}: ${pct}%" style="background-color: ${getColorForPercent(pct)};"
-                         class="aspect-square rounded-xl flex items-center justify-center text-[11px] font-bold text-slate-800 ${isToday ? 'ring-2 ring-sky-500' : ''} ${weeklyMetBadge ? 'ring-1 ring-emerald-500/70' : ''}">
+                    <div title="${iso}: ${pct}% (Hold to edit)"
+                         onpointerdown="startCalendarDayHold('${iso}', event)"
+                         onpointerup="cancelCalendarDayHold()"
+                         onpointercancel="cancelCalendarDayHold()"
+                         onpointerleave="cancelCalendarDayHold()"
+                         style="background-color: ${getColorForPercent(pct)};"
+                         class="aspect-square rounded-xl flex items-center justify-center text-[11px] font-bold text-slate-800 cursor-pointer active:scale-95 transition ${isToday ? 'ring-2 ring-sky-500' : ''} ${weeklyMetBadge ? 'ring-1 ring-emerald-500/70' : ''}">
                       ${day}
                     </div>
                   `;
@@ -1377,7 +1503,7 @@ jobs:
                 }
                 const filterPills = [
                   `<button onclick="setInsightsFilter('all')" class="px-3.5 py-1.5 rounded-2xl text-xs font-semibold shrink-0 ${selectedInsightsHabitId === 'all' ? 'bg-slate-800 text-white' : 'bg-white/80 text-slate-600'}">✨ All</button>`,
-                  ...state.habits.map(h => `<button onclick="setInsightsFilter('${h.id}')" class="px-3.5 py-1.5 rounded-2xl text-xs font-semibold shrink-0 ${selectedInsightsHabitId === h.id ? 'bg-slate-800 text-white' : 'bg-white/80 text-slate-600'}">${h.icon} ${h.title} ${h.frequency === 'weekly' ? '(Sun–Sat)' : ''}</button>`)
+                  ...state.habits.map(h => `<button onclick="setInsightsFilter('${h.id}')" class="px-3.5 py-1.5 rounded-2xl text-xs font-semibold shrink-0 ${selectedInsightsHabitId === h.id ? 'bg-slate-800 text-white' : 'bg-white/80 text-slate-600'}">${h.icon} ${h.title} ${h.frequency === 'weekly' ? '(Sun–Sat)' : (h.frequency === 'days' ? '(' + formatHabitDaysBadge(h) + ')' : '')}</button>`)
                 ].join('');
 
                 main.innerHTML = `
@@ -1390,9 +1516,9 @@ jobs:
                   </div>
                   <div class="flex items-center gap-2 overflow-x-auto pb-1">${filterPills}</div>
                   <div class="p-5 rounded-[30px] glass shadow-cloud space-y-3">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between gap-2">
                       <h3 class="text-xs font-bold text-slate-800">🗓️ ${monthLabel}</h3>
-                      <span class="text-[10px] text-slate-400">Sun–Sat • Days 1–${daysInMonth}</span>
+                      <span class="text-[10px] text-slate-500">Hold any day to edit</span>
                     </div>
                     <div class="grid grid-cols-7 gap-1.5">${monthGridHtml}</div>
                   </div>
@@ -1551,22 +1677,37 @@ jobs:
               function syncFreqToggleUI() {
                 const dailyBtn = document.getElementById('freq-daily-btn');
                 const weeklyBtn = document.getElementById('freq-weekly-btn');
+                const daysBtn = document.getElementById('freq-days-btn');
+                const picker = document.getElementById('new-days-picker');
                 const helper = document.getElementById('freq-helper-text');
-                if (!dailyBtn || !weeklyBtn) return;
+                if (!dailyBtn || !weeklyBtn || !daysBtn) return;
 
-                if (newHabitFreq === 'daily') {
-                  dailyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border-2 border-sky-400 bg-sky-100 text-sky-900 shadow-sm transition';
-                  weeklyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition';
-                  if (helper) helper.textContent = 'Expected every day.';
-                } else {
-                  weeklyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border-2 border-indigo-400 bg-indigo-100 text-indigo-900 shadow-sm transition';
-                  dailyBtn.className = 'py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition';
-                  if (helper) helper.textContent = 'Expected once per week (Sun–Sat) — won’t count as a daily miss.';
+                const activeCls = 'py-2.5 px-2 rounded-2xl text-xs font-semibold border-2 border-sky-400 bg-sky-100 text-sky-900 shadow-sm transition';
+                const idleCls = 'py-2.5 px-2 rounded-2xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition';
+
+                dailyBtn.className = newHabitFreq === 'daily' ? activeCls : idleCls;
+                weeklyBtn.className = newHabitFreq === 'weekly' ? activeCls : idleCls;
+                daysBtn.className = newHabitFreq === 'days' ? activeCls : idleCls;
+
+                if (picker) {
+                  if (newHabitFreq === 'days') {
+                    picker.classList.remove('hidden');
+                    renderDayChipsGrid('new-days-picker', newHabitSelectedDays, 'toggleNewHabitDay');
+                  } else {
+                    picker.classList.add('hidden');
+                  }
+                }
+
+                if (helper) {
+                  if (newHabitFreq === 'daily') helper.textContent = 'Expected every day.';
+                  else if (newHabitFreq === 'weekly') helper.textContent = 'Expected once per week (Sun–Sat) — won’t count as a daily miss.';
+                  else helper.textContent = 'Only appears on your chosen days of the week.';
                 }
               }
 
               function openAddHabitModal() {
                 newHabitFreq = 'daily';
+                newHabitSelectedDays = [0, 2, 4];
                 syncFreqToggleUI();
                 document.getElementById('add-habit-modal').classList.remove('hidden');
               }
@@ -1582,7 +1723,17 @@ jobs:
                 const mini = document.getElementById('new-habit-mini').value.trim() || '1 minute';
                 const mantra = document.getElementById('new-habit-quote').value.trim() || 'Growing every day.';
                 if (!title) return;
-                state.habits.push({ id: 'h_' + Date.now(), icon, title, miniVersion: mini, frequency: newHabitFreq, mantra, notes: '', images: [] });
+                state.habits.push({
+                  id: 'h_' + Date.now(),
+                  icon,
+                  title,
+                  miniVersion: mini,
+                  frequency: newHabitFreq,
+                  daysOfWeek: newHabitSelectedDays.slice(),
+                  mantra,
+                  notes: '',
+                  images: []
+                });
                 saveState(); closeModal('add-habit-modal'); renderCurrentTab();
               }
 
@@ -1661,6 +1812,7 @@ jobs:
           import android.graphics.Bitmap
           import android.graphics.BitmapFactory
           import android.graphics.Color
+          import android.graphics.drawable.GradientDrawable
           import android.net.Uri
           import android.os.Build
           import android.os.Bundle
@@ -2130,6 +2282,7 @@ jobs:
               private lateinit var rootContainer: FrameLayout
               private var embeddedPinOverlay: LinearLayout? = null
               private var embeddedPinWebView: WebView? = null
+              private var embeddedStripLabel: TextView? = null
               private var embeddedStripScroll: HorizontalScrollView? = null
               private var embeddedStripRow: LinearLayout? = null
               private var pageReady = false
@@ -2158,6 +2311,17 @@ jobs:
                       if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                           ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 901)
                       }
+                  }
+              }
+
+              private fun dp(value: Int): Int {
+                  return (value * resources.displayMetrics.density).toInt()
+              }
+
+              private fun makeRoundBg(colorHex: String, radiusDp: Float): GradientDrawable {
+                  return GradientDrawable().apply {
+                      setColor(Color.parseColor(colorHex))
+                      cornerRadius = dp(radiusDp.toInt()).toFloat()
                   }
               }
 
@@ -2319,22 +2483,27 @@ jobs:
               }
 
               private fun showEmbeddedCandidateThumbnails(urls: List<String>) {
+                  val label = embeddedStripLabel
                   val scroll = embeddedStripScroll ?: return
                   val row = embeddedStripRow ?: return
                   row.removeAllViews()
                   if (urls.isEmpty()) {
+                      label?.visibility = View.GONE
                       scroll.visibility = View.GONE
                       webView.evaluateJavascript("if(window.receiveEmbeddedPinCandidates){window.receiveEmbeddedPinCandidates([]);}", null)
                       return
                   }
+                  label?.visibility = View.VISIBLE
+                  label?.text = "✨ Tap any photo below to add to your Vision Board:"
                   scroll.visibility = View.VISIBLE
                   urls.take(10).forEach { imgUrl ->
                       val thumb = ImageView(this).apply {
-                          layoutParams = LinearLayout.LayoutParams(132, 132).apply {
-                              rightMargin = 12
+                          layoutParams = LinearLayout.LayoutParams(dp(74), dp(74)).apply {
+                              rightMargin = dp(10)
                           }
+                          background = makeRoundBg("#FFFFFF", 14f)
+                          clipToOutline = true
                           scaleType = ImageView.ScaleType.CENTER_CROP
-                          setBackgroundColor(Color.parseColor("#E2E8F0"))
                           setOnClickListener {
                               hideEmbeddedPinterestBrowser()
                               webView.evaluateJavascript("closePinterestPicker();", null)
@@ -2362,7 +2531,8 @@ jobs:
                   if (embeddedPinOverlay == null) {
                       val overlay = LinearLayout(this).apply {
                           orientation = LinearLayout.VERTICAL
-                          setBackgroundColor(Color.parseColor("#F8FAFC"))
+                          setBackgroundColor(Color.parseColor("#F1F5F9"))
+                          setPadding(0, dp(28), 0, dp(16))
                           layoutParams = FrameLayout.LayoutParams(
                               ViewGroup.LayoutParams.MATCH_PARENT,
                               ViewGroup.LayoutParams.MATCH_PARENT
@@ -2373,24 +2543,29 @@ jobs:
                           orientation = LinearLayout.HORIZONTAL
                           gravity = Gravity.CENTER_VERTICAL
                           setBackgroundColor(Color.WHITE)
-                          setPadding(24, 24, 24, 20)
+                          setPadding(dp(12), dp(10), dp(12), dp(10))
                       }
 
                       val searchBox = EditText(this).apply {
                           hint = "Search Pinterest..."
-                          textSize = 14f
+                          textSize = 13f
                           setSingleLine(true)
-                          setBackgroundColor(Color.parseColor("#FFF1F2"))
-                          setPadding(24, 16, 24, 16)
+                          background = makeRoundBg("#FFF1F2", 14f)
+                          setPadding(dp(12), dp(8), dp(12), dp(8))
                           layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                              rightMargin = 14
+                              rightMargin = dp(8)
                           }
                       }
 
                       val goBtn = Button(this).apply {
                           text = "Go"
-                          textSize = 13f
+                          textSize = 12f
                           setAllCaps(false)
+                          background = makeRoundBg("#FFE4E6", 14f)
+                          setTextColor(Color.parseColor("#9F1239"))
+                          layoutParams = LinearLayout.LayoutParams(dp(52), dp(38)).apply {
+                              rightMargin = dp(6)
+                          }
                           setOnClickListener {
                               val q = searchBox.text.toString().trim()
                               if (q.isNotEmpty()) {
@@ -2401,8 +2576,11 @@ jobs:
 
                       val closeBtn = Button(this).apply {
                           text = "✕"
-                          textSize = 14f
+                          textSize = 13f
                           setAllCaps(false)
+                          background = makeRoundBg("#F1F5F9", 14f)
+                          setTextColor(Color.parseColor("#334155"))
+                          layoutParams = LinearLayout.LayoutParams(dp(38), dp(38))
                           setOnClickListener {
                               hideEmbeddedPinterestBrowser()
                               webView.evaluateJavascript("closePinterestPicker();", null)
@@ -2422,19 +2600,27 @@ jobs:
                       }
                       embeddedPinWebView = wv
 
+                      val stripLabel = TextView(this).apply {
+                          visibility = View.GONE
+                          textSize = 11f
+                          setTextColor(Color.parseColor("#334155"))
+                          setPadding(dp(14), dp(8), dp(14), dp(4))
+                      }
+                      embeddedStripLabel = stripLabel
+
                       val stripRow = LinearLayout(this).apply {
                           orientation = LinearLayout.HORIZONTAL
-                          setPadding(20, 12, 20, 12)
+                          setPadding(dp(12), dp(6), dp(12), dp(8))
                           gravity = Gravity.CENTER_VERTICAL
                       }
                       embeddedStripRow = stripRow
 
                       val stripScroll = HorizontalScrollView(this).apply {
                           visibility = View.GONE
-                          setBackgroundColor(Color.parseColor("#F1F5F9"))
+                          setBackgroundColor(Color.parseColor("#F8FAFC"))
                           layoutParams = LinearLayout.LayoutParams(
                               ViewGroup.LayoutParams.MATCH_PARENT,
-                              156
+                              dp(88)
                           )
                           addView(stripRow)
                       }
@@ -2444,18 +2630,18 @@ jobs:
                           orientation = LinearLayout.HORIZONTAL
                           gravity = Gravity.CENTER
                           setBackgroundColor(Color.WHITE)
-                          setPadding(24, 18, 24, 24)
+                          setPadding(dp(14), dp(12), dp(14), dp(16))
                       }
 
                       val useBtn = Button(this).apply {
-                          text = "📌 Use This Pin Photo"
-                          textSize = 15f
+                          text = "📌 Find & Use Pin Photo"
+                          textSize = 14f
                           setAllCaps(false)
                           setTextColor(Color.WHITE)
-                          setBackgroundColor(Color.parseColor("#F43F5E"))
+                          background = makeRoundBg("#F43F5E", 18f)
                           layoutParams = LinearLayout.LayoutParams(
                               ViewGroup.LayoutParams.MATCH_PARENT,
-                              112
+                              dp(48)
                           )
                           setOnClickListener {
                               triggerEmbeddedPinExtraction()
@@ -2465,6 +2651,7 @@ jobs:
 
                       overlay.addView(topBar)
                       overlay.addView(wv)
+                      overlay.addView(stripLabel)
                       overlay.addView(stripScroll)
                       overlay.addView(bottomBar)
 
@@ -2472,6 +2659,7 @@ jobs:
                       embeddedPinOverlay = overlay
                   }
 
+                  embeddedStripLabel?.visibility = View.GONE
                   embeddedStripScroll?.visibility = View.GONE
                   embeddedPinOverlay?.visibility = View.VISIBLE
                   embeddedPinWebView?.loadUrl(startUrl)
@@ -2774,8 +2962,8 @@ jobs:
               applicationId = "com.aura.mindfulhabits"
               minSdk = 26
               targetSdk = 35
-              versionCode = 22
-              versionName = "1.21"
+              versionCode = 23
+              versionName = "1.22"
             }
 
             compileOptions {
@@ -2823,7 +3011,7 @@ jobs:
                 </intent-filter>
                 <intent-filter>
                   <action android:name="android.intent.action.SEND" />
-                  <category android:name="android:intent.category.DEFAULT" />
+                  <category android:name="android.intent.category.DEFAULT" />
                   <data android:mimeType="text/plain" />
                 </intent-filter>
               </activity>
