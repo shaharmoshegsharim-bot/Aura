@@ -76,8 +76,8 @@ jobs:
               applicationId = "com.aura.mindfulhabits"
               minSdk = 26
               targetSdk = 35
-              versionCode = 1
-              versionName = "1.0"
+              versionCode = 3
+              versionName = "1.2"
             }
 
             compileOptions {
@@ -112,7 +112,8 @@ jobs:
               android:theme="@android:style/Theme.Material.Light.NoActionBar">
               <activity
                 android:name=".MainActivity"
-                android:exported="true">
+                android:exported="true"
+                android:launchMode="singleTask">
                 <intent-filter>
                   <action android:name="android.intent.action.MAIN" />
                   <category android:name="android:intent.category.LAUNCHER" />
@@ -193,20 +194,6 @@ jobs:
             <solid android:color="#F4FBF8" />
             <corners android:radius="13dp" />
             <stroke android:width="1.5dp" android:color="#4ADE80" />
-          </shape>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/drawable/bg_pill_sky.xml
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-            <solid android:color="#DFEFFA" />
-            <corners android:radius="13dp" />
-          </shape>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/drawable/bg_pill_lavender.xml
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-            <solid android:color="#ECE8FA" />
-            <corners android:radius="13dp" />
           </shape>
           EOF
 
