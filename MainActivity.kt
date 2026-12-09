@@ -1,5 +1,4 @@
 package com.aura.mindfulhabits
-
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
