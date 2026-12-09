@@ -46,9 +46,12 @@ jobs:
           import android.content.Context
           import android.content.Intent
           import android.content.pm.PackageManager
+          import android.graphics.Bitmap
+          import android.graphics.BitmapFactory
           import android.net.Uri
           import android.os.Build
           import android.os.Bundle
+          import android.util.Base64
           import android.view.View
           import android.webkit.JavascriptInterface
           import android.webkit.ValueCallback
@@ -64,6 +67,9 @@ jobs:
           import androidx.core.content.ContextCompat
           import org.json.JSONArray
           import org.json.JSONObject
+          import java.io.ByteArrayOutputStream
+          import java.net.HttpURLConnection
+          import java.net.URL
           import java.text.SimpleDateFormat
           import java.util.Calendar
           import java.util.Date
@@ -324,6 +330,22 @@ jobs:
                   return pending
               }
 
+              fun savePendingSharedImage(ctx: Context, imageDataOrUrl: String) {
+                  ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                      .edit()
+                      .putString("pending_shared_image", imageDataOrUrl)
+                      .apply()
+              }
+
+              fun consumePendingSharedImage(ctx: Context): String {
+                  val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                  val value = prefs.getString("pending_shared_image", "") ?: ""
+                  if (value.isNotEmpty()) {
+                      prefs.edit().remove("pending_shared_image").apply()
+                  }
+                  return value
+              }
+
               fun dailyQuote(ctx: Context): String {
                   val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                   val offset = prefs.getInt("quote_offset", 0)
@@ -449,7 +471,7 @@ jobs:
                                   val habit = visibleHabits[slot]
                                   val isDone = habit.percent > 0
                                   val shortTitle = habit.title.split("/").first().trim().take(8)
-                                  val label = if (habit.icon.isBlank()) shortTitle else "${habit.icon} $shortTitle"
+                                  val label = if (habit.icon.isBlank()) shortTitle else "${habit.icon}$shortTitle"
                                   val bgRes = if (isDone) R.drawable.bg_pill_mint else R.drawable.bg_pill_mist
 
                                   views.setViewVisibility(pillId, View.VISIBLE)
@@ -545,376 +567,4 @@ jobs:
                       return AuraSyncStore.consumePendingToggles(this@MainActivity)
                   }
 
-                  @JavascriptInterface
-                  fun openPinterestSearch(q: String) {
-                      startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.pinterest.com/search/pins/?q=${Uri.encode(q)}")))
-                  }
-              }
-
-              @SuppressLint("SetJavaScriptEnabled")
-              override fun onCreate(savedInstanceState: Bundle?) {
-                  super.onCreate(savedInstanceState)
-                  activeInstance = this
-                  requestNotificationPermissionIfNeeded()
-
-                  webView = WebView(this).apply {
-                      settings.javaScriptEnabled = true
-                      settings.domStorageEnabled = true
-                      settings.allowFileAccess = true
-                      settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                      addJavascriptInterface(Bridge(), "AndroidBridge")
-                      webViewClient = object : WebViewClient() {
-                          override fun onPageFinished(view: WebView?, url: String?) {
-                              super.onPageFinished(view, url)
-                              pageReady = true
-                              pushPendingWidgetChangesToWeb()
-                          }
-                      }
-                      webChromeClient = object : WebChromeClient() {
-                          override fun onShowFileChooser(v: WebView?, cb: ValueCallback<Array<Uri>>?, p: FileChooserParams?): Boolean {
-                              fileCb?.onReceiveValue(null); fileCb = cb
-                              picker.launch(Intent(Intent.ACTION_GET_CONTENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "image/*" })
-                              return true
-                          }
-                      }
-                  }
-                  setContentView(webView)
-                  webView.loadUrl("file:///android_asset/index.html")
-              }
-
-              override fun onDestroy() {
-                  if (activeInstance == this) {
-                      activeInstance = null
-                  }
-                  super.onDestroy()
-              }
-
-              override fun onResume() {
-                  super.onResume()
-                  if (pageReady) {
-                      pushPendingWidgetChangesToWeb()
-                  }
-              }
-
-              private fun pushPendingWidgetChangesToWeb() {
-                  webView.evaluateJavascript("if(window.syncFromNativeWidget){window.syncFromNativeWidget();}", null)
-              }
-          }
-          EOF
-
-          cat << 'EOF' > settings.gradle.kts
-          pluginManagement {
-            repositories {
-              google()
-              mavenCentral()
-              gradlePluginPortal()
-            }
-          }
-          dependencyResolutionManagement {
-            repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-            repositories {
-              google()
-              mavenCentral()
-            }
-          }
-          rootProject.name = "Aura"
-          include(":app")
-          EOF
-
-          cat << 'EOF' > build.gradle.kts
-          plugins {
-            id("com.android.application") version "8.5.2" apply false
-            id("org.jetbrains.kotlin.android") version "2.0.20" apply false
-          }
-          EOF
-
-          cat << 'EOF' > gradle.properties
-          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
-          android.useAndroidX=true
-          kotlin.code.style=official
-          EOF
-
-          cat << 'EOF' > app/build.gradle.kts
-          plugins {
-            id("com.android.application")
-            id("org.jetbrains.kotlin.android")
-          }
-
-          android {
-            namespace = "com.aura.mindfulhabits"
-            compileSdk = 35
-
-            defaultConfig {
-              applicationId = "com.aura.mindfulhabits"
-              minSdk = 26
-              targetSdk = 35
-              versionCode = 17
-              versionName = "1.16"
-            }
-
-            compileOptions {
-              sourceCompatibility = JavaVersion.VERSION_17
-              targetCompatibility = JavaVersion.VERSION_17
-            }
-
-            kotlinOptions {
-              jvmTarget = "17"
-            }
-          }
-
-          dependencies {
-            implementation("androidx.core:core-ktx:1.13.1")
-            implementation("androidx.activity:activity-ktx:1.9.3")
-          }
-          EOF
-
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <uses-permission android:name="android.permission.INTERNET" />
-            <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-            <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-            <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-            <application
-              android:allowBackup="true"
-              android:icon="@drawable/ic_aura_app"
-              android:roundIcon="@drawable/ic_aura_app"
-              android:label="Aura"
-              android:supportsRtl="true"
-              android:theme="@android:style/Theme.Material.Light.NoActionBar">
-              <activity
-                android:name=".MainActivity"
-                android:exported="true"
-                android:launchMode="singleTask">
-                <intent-filter>
-                  <action android:name="android.intent.action.MAIN" />
-                  <category android:name="android.intent.category.LAUNCHER" />
-                </intent-filter>
-              </activity>
-              <receiver
-                android:name=".AuraReminderReceiver"
-                android:exported="false">
-                <intent-filter>
-                  <action android:name="android.intent.action.BOOT_COMPLETED" />
-                </intent-filter>
-              </receiver>
-              <receiver
-                android:name=".AuraWidgetReceiver"
-                android:label="Aura 4x1 Bar"
-                android:exported="true">
-                <intent-filter>
-                  <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                  <action android:name="com.aura.mindfulhabits.WIDGET_TOGGLE" />
-                  <action android:name="com.aura.mindfulhabits.WIDGET_NEXT_QUOTE" />
-                  <action android:name="com.aura.mindfulhabits.WIDGET_NEXT_PAGE" />
-                </intent-filter>
-                <meta-data
-                  android:name="android.appwidget.provider"
-                  android:resource="@xml/aura_widget_info" />
-              </receiver>
-            </application>
-          </manifest>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/xml/aura_widget_info.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-            android:minWidth="250dp"
-            android:minHeight="64dp"
-            android:targetCellWidth="4"
-            android:targetCellHeight="1"
-            android:updatePeriodMillis="1800000"
-            android:resizeMode="horizontal|vertical"
-            android:widgetCategory="home_screen" />
-          EOF
-
-          cat << 'EOF' > app/src/main/res/drawable/bg_widget_shell.xml
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-            <solid android:color="#F4F8FC" />
-            <corners android:radius="20dp" />
-          </shape>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/drawable/bg_cloud_btn.xml
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-            <solid android:color="#E3F2FA" />
-            <corners android:radius="12dp" />
-          </shape>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/drawable/bg_badge_soft.xml
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-            <solid android:color="#E3F6EE" />
-            <corners android:radius="10dp" />
-          </shape>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/drawable/bg_pill_mist.xml
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-            <solid android:color="#FFFFFF" />
-            <corners android:radius="12dp" />
-          </shape>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/drawable/bg_pill_mint.xml
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-            <solid android:color="#E3F6EE" />
-            <corners android:radius="12dp" />
-          </shape>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/layout/aura_widget_layout.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:gravity="center_vertical"
-            android:background="@drawable/bg_widget_shell"
-            android:paddingLeft="11dp"
-            android:paddingRight="11dp"
-            android:paddingTop="7dp"
-            android:paddingBottom="7dp">
-            <LinearLayout
-              android:id="@+id/widget_quote_row"
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              android:orientation="horizontal"
-              android:gravity="center_vertical">
-              <TextView
-                android:id="@+id/widget_quote_text"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:text="Small steps every day"
-                android:textColor="#475569"
-                android:textSize="11sp" />
-              <TextView
-                android:id="@+id/widget_percent_badge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="6dp"
-                android:background="@drawable/bg_badge_soft"
-                android:paddingLeft="7dp"
-                android:paddingRight="7dp"
-                android:paddingTop="2dp"
-                android:paddingBottom="2dp"
-                android:text="0%"
-                android:textColor="#1E293B"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-            </LinearLayout>
-            <LinearLayout
-              android:layout_width="match_parent"
-              android:layout_height="36dp"
-              android:layout_marginTop="5dp"
-              android:orientation="horizontal"
-              android:gravity="center_vertical">
-              <TextView
-                android:id="@+id/widget_cloud_btn"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_cloud_btn"
-                android:gravity="center"
-                android:text="☁️"
-                android:textSize="16sp" />
-              <TextView
-                android:id="@+id/habit_pill_0"
-                android:layout_width="0dp"
-                android:layout_height="34dp"
-                android:layout_weight="1"
-                android:layout_marginLeft="5dp"
-                android:background="@drawable/bg_pill_mist"
-                android:gravity="center"
-                android:paddingLeft="6dp"
-                android:paddingRight="6dp"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:text="Habit 1"
-                android:textColor="#334155"
-                android:textSize="11sp"
-                android:visibility="gone" />
-              <TextView
-                android:id="@+id/habit_pill_1"
-                android:layout_width="0dp"
-                android:layout_height="34dp"
-                android:layout_weight="1"
-                android:layout_marginLeft="5dp"
-                android:background="@drawable/bg_pill_mist"
-                android:gravity="center"
-                android:paddingLeft="6dp"
-                android:paddingRight="6dp"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:text="Habit 2"
-                android:textColor="#334155"
-                android:textSize="11sp"
-                android:visibility="gone" />
-              <TextView
-                android:id="@+id/habit_pill_2"
-                android:layout_width="0dp"
-                android:layout_height="34dp"
-                android:layout_weight="1"
-                android:layout_marginLeft="5dp"
-                android:background="@drawable/bg_pill_mist"
-                android:gravity="center"
-                android:paddingLeft="6dp"
-                android:paddingRight="6dp"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:text="Habit 3"
-                android:textColor="#334155"
-                android:textSize="11sp"
-                android:visibility="gone" />
-              <TextView
-                android:id="@+id/habit_pill_3"
-                android:layout_width="0dp"
-                android:layout_height="34dp"
-                android:layout_weight="1"
-                android:layout_marginLeft="5dp"
-                android:background="@drawable/bg_pill_mist"
-                android:gravity="center"
-                android:paddingLeft="6dp"
-                android:paddingRight="6dp"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:text="Habit 4"
-                android:textColor="#334155"
-                android:textSize="11sp"
-                android:visibility="gone" />
-              <TextView
-                android:id="@+id/widget_next_btn"
-                android:layout_width="28dp"
-                android:layout_height="34dp"
-                android:layout_marginLeft="4dp"
-                android:background="@drawable/bg_cloud_btn"
-                android:gravity="center"
-                android:text="›"
-                android:textColor="#334155"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
-            </LinearLayout>
-          </LinearLayout>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/drawable/ic_aura_app.xml
-          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-            <path android:fillColor="#14F8FAFC" android:pathData="M0,0h108v108h-108z" />
-            <path android:fillColor="#44DDD6FE" android:pathData="M54,14A40,40 0 1,1 53.99,14Z" />
-            <path android:fillColor="#66BAE6FD" android:pathData="M54,23A31,31 0 1,1 53.99,23Z" />
-            <path android:fillColor="#88E9D5FF" android:pathData="M61,32A23,23 0 1,1 60.99,32Z" />
-            <path android:fillColor="#FFFFFF" android:pathData="M39,65c-5.8,0 -10.5,-4.7 -10.5,-10.5 0,-5.3 4,-9.7 9.2,-10.4C40,38.4 45.7,34.4 52.4,34.4c8.5,0 15.4,6.9 15.4,15.4 0,0.5 0,1.1 -0.1,1.6 4.5,1.1 8,5.2 8,10 0,5.7 -4.6,10.3 -10.3,10.3H39z" />
-          </vector>
-          EOF
-
-      - name: Build Debug APK
-        run: gradle assembleDebug
-
-      - name: Upload Ready-to-Install APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Aura-Mindful-App-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+                  
