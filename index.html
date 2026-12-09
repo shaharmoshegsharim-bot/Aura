@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"> 
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -95,6 +95,23 @@
         <span class="text-lg">📖</span><span class="text-[11px]">Journal</span>
       </button>
     </nav>
+
+    <!-- Shared Pin / Image Habit Picker Modal -->
+    <div id="share-habit-modal" class="hidden fixed inset-0 bg-slate-900/35 backdrop-blur-sm z-50 flex items-end justify-center p-4">
+      <div class="bg-white/95 backdrop-blur-xl w-full rounded-[32px] p-6 shadow-cloud-lg border border-white pop-in space-y-4 max-h-[85vh] overflow-y-auto">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-rose-500">📌 Shared to Aura</span>
+            <h3 class="font-bold text-base text-slate-800 mt-0.5">Choose a Habit Vision Board</h3>
+          </div>
+          <button onclick="closeModal('share-habit-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm">✕</button>
+        </div>
+        <div class="w-full h-36 rounded-2xl overflow-hidden bg-sky-50 border border-slate-100 flex items-center justify-center">
+          <img id="share-preview-img" src="" class="w-full h-full object-cover" onerror="this.src='https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=400&q=80'" />
+        </div>
+        <div id="share-habit-choices" class="space-y-2"></div>
+      </div>
+    </div>
 
     <!-- Long-Press Seek Modal -->
     <div id="seek-modal" class="hidden fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-50 flex items-end justify-center p-4">
@@ -318,6 +335,7 @@
     let activeSanctuaryHabitId = null;
     let sanctuaryEditFreq = 'daily';
     let pendingDeleteVisionIndex = null;
+    let pendingSharedImageValue = null;
     let menuNoteId = null;
     let editingNoteId = null;
     let newHabitFreq = 'daily';
@@ -500,9 +518,65 @@
       } catch (e) {}
     };
 
-    window.addEventListener('focus', window.syncFromNativeWidget);
+    window.handleIncomingNativeShare = async function() {
+      try {
+        if (!window.AndroidBridge || typeof window.AndroidBridge.consumeSharedImage !== 'function') return;
+        const incoming = window.AndroidBridge.consumeSharedImage();
+        if (!incoming || !incoming.trim()) return;
+        const trimmed = incoming.trim();
+        const resolved = trimmed.startsWith('data:image/')
+          ? trimmed
+          : await resolvePinterestOrImageUrl(trimmed);
+        openShareHabitModal(resolved);
+      } catch (e) {}
+    };
+
+    function openShareHabitModal(imageSrc) {
+      pendingSharedImageValue = imageSrc;
+      const previewEl = document.getElementById('share-preview-img');
+      if (previewEl) previewEl.src = imageSrc;
+      const choicesEl = document.getElementById('share-habit-choices');
+      if (!choicesEl) return;
+
+      if (!state.habits || state.habits.length === 0) {
+        choicesEl.innerHTML = `<div class="p-4 rounded-2xl bg-slate-50 text-center text-xs text-slate-500">Create a habit first using the + button!</div>`;
+      } else {
+        choicesEl.innerHTML = state.habits.map(h => `
+          <button onclick="assignSharedImageToHabit('${h.id}')" class="w-full p-3.5 rounded-2xl bg-sky-50/70 hover:bg-sky-100/90 border border-sky-100 flex items-center justify-between gap-2 text-left transition active:scale-[0.99]">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-xl shrink-0">${h.icon}</span>
+              <span class="text-xs font-bold text-slate-800 truncate" dir="auto">${h.title}</span>
+            </div>
+            <span class="text-[11px] font-semibold text-sky-700 shrink-0">+ Add to Vision</span>
+          </button>
+        `).join('');
+      }
+      document.getElementById('share-habit-modal').classList.remove('hidden');
+    }
+
+    function assignSharedImageToHabit(habitId) {
+      if (!pendingSharedImageValue) return;
+      const habit = state.habits.find(h => h.id === habitId);
+      if (habit) {
+        habit.images = habit.images || [];
+        habit.images.push(pendingSharedImageValue);
+        saveState();
+        closeModal('share-habit-modal');
+        pendingSharedImageValue = null;
+        openSanctuary(habitId);
+        showToast(`📌 Added to ${habit.title}'s Vision Board!`);
+      }
+    }
+
+    window.addEventListener('focus', () => {
+      window.syncFromNativeWidget();
+      window.handleIncomingNativeShare();
+    });
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) window.syncFromNativeWidget();
+      if (!document.hidden) {
+        window.syncFromNativeWidget();
+        window.handleIncomingNativeShare();
+      }
     });
 
     function openReminderModal() {
@@ -626,22 +700,120 @@
       window.open('https://www.pinterest.com/search/pins/?q=' + encodeURIComponent(query + ' aesthetic'), '_blank');
     }
 
-    async function resolvePinterestOrImageUrl(rawUrl) {
-      const trimmed = rawUrl.trim();
+    function upgradePinimgResolution(url) {
+      if (!url) return url;
+      return url
+        .replace(/\/(236x|474x|564x|736x)\//, '/736x/')
+        .replace(/^http:\/\//i, 'https://');
+    }
+
+    async function fetchWithTimeout(resource, options = {}, timeoutMs = 6500) {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetch(resource, { ...options, signal: controller.signal });
+        clearTimeout(id);
+        return response;
+      } catch (e) {
+        clearTimeout(id);
+        throw e;
+      }
+    }
+
+    async function resolvePinterestOrImageUrl(rawInput) {
       const fallbackImg = 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=400&q=80';
-      if (!trimmed) return fallbackImg;
-      if (/pin\.it|pinterest\.com/i.test(trimmed)) {
-        try {
-          const resp = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(trimmed)}`);
-          if (resp.ok) {
-            const data = await resp.json();
-            const resolved = data?.data?.image?.url || data?.data?.logo?.url;
-            if (resolved) return resolved;
-          }
-        } catch (e) {}
+      if (!rawInput) return fallbackImg;
+
+      const urlMatch = rawInput.match(/https?:\/\/[^\s"'<>]+/i);
+      let targetUrl = (urlMatch ? urlMatch[0] : rawInput).trim();
+      if (!targetUrl) return fallbackImg;
+
+      if (/i\.pinimg\.com/i.test(targetUrl) || /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(targetUrl)) {
+        return upgradePinimgResolution(targetUrl);
+      }
+
+      if (/pin\.it|pinterest\./i.test(targetUrl)) {
+        let canonicalPinUrl = targetUrl;
+
+        if (/pin\.it/i.test(targetUrl)) {
+          try {
+            const unshortenRes = await fetchWithTimeout(`https://unshorten.me/json/${encodeURIComponent(targetUrl)}`);
+            if (unshortenRes.ok) {
+              const uData = await unshortenRes.json();
+              if (uData && uData.resolved_url && /pinterest\./i.test(uData.resolved_url)) {
+                canonicalPinUrl = uData.resolved_url.split('?')[0];
+              }
+            }
+          } catch (e) {}
+        }
+
+        const candidatesToTry = Array.from(new Set([canonicalPinUrl, targetUrl]));
+        for (const candidate of candidatesToTry) {
+          try {
+            const oembedUrl = `https://www.pinterest.com/oembed.json?url=${encodeURIComponent(candidate)}`;
+            const oRes = await fetchWithTimeout(oembedUrl);
+            if (oRes.ok) {
+              const oData = await oRes.json();
+              const thumb = oData?.thumbnail_url || oData?.url;
+              if (thumb && /^https?:\/\//i.test(thumb)) {
+                return upgradePinimgResolution(thumb);
+              }
+            }
+          } catch (e) {}
+
+          try {
+            const proxyOembed = `https://api.allorigins.win/get?url=${encodeURIComponent(`https://www.pinterest.com/oembed.json?url=${encodeURIComponent(candidate)}`)}`;
+            const pRes = await fetchWithTimeout(proxyOembed);
+            if (pRes.ok) {
+              const pWrap = await pRes.json();
+              if (pWrap && pWrap.contents) {
+                const parsedOembed = JSON.parse(pWrap.contents);
+                const thumb = parsedOembed?.thumbnail_url || parsedOembed?.url;
+                if (thumb && /^https?:\/\//i.test(thumb)) {
+                  return upgradePinimgResolution(thumb);
+                }
+              }
+            }
+          } catch (e) {}
+        }
+
+        for (const candidate of candidatesToTry) {
+          try {
+            const htmlProxy = `https://api.allorigins.win/get?url=${encodeURIComponent(candidate)}`;
+            const hRes = await fetchWithTimeout(htmlProxy);
+            if (hRes.ok) {
+              const hData = await hRes.json();
+              const html = hData?.contents || '';
+              const ogMatch = html.match(/property=["']og:image["'][^>]+content=["']([^"']+)["']/i)
+                || html.match(/content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
+              if (ogMatch && ogMatch[1] && !/default_open_graph/i.test(ogMatch[1])) {
+                return upgradePinimgResolution(ogMatch[1]);
+              }
+              const pinimgMatch = html.match(/https:\/\/i\.pinimg\.com\/(?:originals|736x|564x|474x)\/[a-zA-Z0-9/_-]+\.(?:jpg|jpeg|png|webp)/i);
+              if (pinimgMatch && pinimgMatch[0]) {
+                return upgradePinimgResolution(pinimgMatch[0]);
+              }
+            }
+          } catch (e) {}
+        }
+
+        for (const candidate of candidatesToTry) {
+          try {
+            const mRes = await fetchWithTimeout(`https://api.microlink.io/?url=${encodeURIComponent(candidate)}`);
+            if (mRes.ok) {
+              const mData = await mRes.json();
+              const resolved = mData?.data?.image?.url;
+              if (resolved && !/default_open_graph/i.test(resolved)) {
+                return upgradePinimgResolution(resolved);
+              }
+            }
+          } catch (e) {}
+        }
+
         return fallbackImg;
       }
-      return trimmed;
+
+      return targetUrl;
     }
 
     async function addPinterestOrLinkImage() {
@@ -651,7 +823,7 @@
         showToast('Paste a Pinterest or image link first 🔗');
         return;
       }
-      showToast('✨ Loading inspiration photo...');
+      showToast('✨ Fetching your Pinterest photo...');
       const finalUrl = await resolvePinterestOrImageUrl(raw);
       const habit = state.habits.find(item => item.id === activeSanctuaryHabitId);
       if (habit) {
@@ -1411,6 +1583,7 @@
         window.syncFromNativeWidget();
         renderTodayTab();
         saveState();
+        window.handleIncomingNativeShare();
       } catch (err) {
         const main = document.getElementById('main-view');
         if (main) {
