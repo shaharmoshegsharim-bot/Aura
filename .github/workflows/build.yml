@@ -353,6 +353,27 @@ jobs:
 
           class AuraWidgetReceiver : AppWidgetProvider() {
 
+              override fun onReceive(context: Context, intent: Intent) {
+                  super.onReceive(context, intent)
+                  when (intent.action) {
+                      ACTION_WIDGET_TOGGLE -> {
+                          val habitId = intent.getStringExtra(EXTRA_HABIT_ID) ?: return
+                          AuraSyncStore.toggleHabitFromWidget(context, habitId)
+                          refreshAllWidgets(context)
+                          MainActivity.notifyWebWidgetChanged()
+                      }
+                      ACTION_WIDGET_NEXT_QUOTE -> {
+                          AuraSyncStore.nextQuote(context)
+                          refreshAllWidgets(context)
+                      }
+                      ACTION_WIDGET_NEXT_PAGE -> {
+                          val total = AuraSyncStore.loadHabits(context).size
+                          AuraSyncStore.nextPage(context, total)
+                          refreshAllWidgets(context)
+                      }
+                  }
+              }
+
               override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
                   for (widgetId in appWidgetIds) {
                       updateWidget(context, appWidgetManager, widgetId)
@@ -360,12 +381,10 @@ jobs:
               }
 
               companion object {
-                  const val EXTRA_WIDGET_CMD = "extra_widget_cmd"
+                  const val ACTION_WIDGET_TOGGLE = "com.aura.mindfulhabits.WIDGET_TOGGLE"
+                  const val ACTION_WIDGET_NEXT_QUOTE = "com.aura.mindfulhabits.WIDGET_NEXT_QUOTE"
+                  const val ACTION_WIDGET_NEXT_PAGE = "com.aura.mindfulhabits.WIDGET_NEXT_PAGE"
                   const val EXTRA_HABIT_ID = "extra_habit_id"
-                  const val CMD_TOGGLE = "cmd_toggle"
-                  const val CMD_NEXT_QUOTE = "cmd_next_quote"
-                  const val CMD_NEXT_PAGE = "cmd_next_page"
-                  const val CMD_OPEN_APP = "cmd_open_app"
 
                   fun refreshAllWidgets(context: Context) {
                       try {
@@ -378,18 +397,28 @@ jobs:
                       }
                   }
 
-                  private fun createCmdPendingIntent(context: Context, reqCode: Int, cmd: String, habitId: String? = null): PendingIntent {
-                      val intent = Intent(context, MainActivity::class.java).apply {
-                          action = "$cmd.req.$reqCode"
-                          flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                          putExtra(EXTRA_WIDGET_CMD, cmd)
+                  private fun createBroadcastPendingIntent(context: Context, reqCode: Int, actionName: String, habitId: String? = null): PendingIntent {
+                      val intent = Intent(context, AuraWidgetReceiver::class.java).apply {
+                          action = actionName
                           if (habitId != null) {
                               putExtra(EXTRA_HABIT_ID, habitId)
                           }
                       }
-                      return PendingIntent.getActivity(
+                      return PendingIntent.getBroadcast(
                           context,
                           reqCode,
+                          intent,
+                          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                      )
+                  }
+
+                  private fun createOpenAppPendingIntent(context: Context): PendingIntent {
+                      val intent = Intent(context, MainActivity::class.java).apply {
+                          flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                      }
+                      return PendingIntent.getActivity(
+                          context,
+                          199,
                           intent,
                           PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                       )
@@ -409,8 +438,8 @@ jobs:
                           views.setTextViewText(R.id.widget_quote_text, quote)
                           views.setTextViewText(R.id.widget_percent_badge, "$pct%")
 
-                          views.setOnClickPendingIntent(R.id.widget_quote_row, createCmdPendingIntent(context, 101, CMD_NEXT_QUOTE))
-                          views.setOnClickPendingIntent(R.id.widget_cloud_btn, createCmdPendingIntent(context, 102, CMD_OPEN_APP))
+                          views.setOnClickPendingIntent(R.id.widget_quote_row, createBroadcastPendingIntent(context, 101, ACTION_WIDGET_NEXT_QUOTE))
+                          views.setOnClickPendingIntent(R.id.widget_cloud_btn, createOpenAppPendingIntent(context))
 
                           for (slot in 0 until 4) {
                               val pillId = context.resources.getIdentifier("habit_pill_$slot", "id", context.packageName)
@@ -420,13 +449,13 @@ jobs:
                                   val habit = visibleHabits[slot]
                                   val isDone = habit.percent > 0
                                   val shortTitle = habit.title.split("/").first().trim().take(8)
-                                  val label = if (habit.icon.isBlank()) shortTitle else "${habit.icon} $shortTitle"
+                                  val label = if (habit.icon.isBlank()) shortTitle else "${habit.icon}$shortTitle"
                                   val bgRes = if (isDone) R.drawable.bg_pill_mint else R.drawable.bg_pill_mist
 
                                   views.setViewVisibility(pillId, View.VISIBLE)
                                   views.setTextViewText(pillId, label)
                                   views.setInt(pillId, "setBackgroundResource", bgRes)
-                                  views.setOnClickPendingIntent(pillId, createCmdPendingIntent(context, 200 + slot, CMD_TOGGLE, habit.id))
+                                  views.setOnClickPendingIntent(pillId, createBroadcastPendingIntent(context, 200 + slot, ACTION_WIDGET_TOGGLE, habit.id))
                               } else {
                                   views.setViewVisibility(pillId, View.GONE)
                               }
@@ -436,7 +465,7 @@ jobs:
                           if (nextBtnId != 0) {
                               if (allHabits.size > 4) {
                                   views.setViewVisibility(nextBtnId, View.VISIBLE)
-                                  views.setOnClickPendingIntent(nextBtnId, createCmdPendingIntent(context, 103, CMD_NEXT_PAGE))
+                                  views.setOnClickPendingIntent(nextBtnId, createBroadcastPendingIntent(context, 103, ACTION_WIDGET_NEXT_PAGE))
                               } else {
                                   views.setViewVisibility(nextBtnId, View.GONE)
                               }
@@ -453,6 +482,19 @@ jobs:
               private var fileCb: ValueCallback<Array<Uri>>? = null
               private lateinit var webView: WebView
               private var pageReady = false
+
+              companion object {
+                  private var activeInstance: MainActivity? = null
+
+                  fun notifyWebWidgetChanged() {
+                      val act = activeInstance ?: return
+                      act.runOnUiThread {
+                          if (act.pageReady) {
+                              act.pushPendingWidgetChangesToWeb()
+                          }
+                      }
+                  }
+              }
 
               private val picker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
                   fileCb?.onReceiveValue(if (res.resultCode == Activity.RESULT_OK) res.data?.data?.let { arrayOf(it) } else null)
@@ -512,6 +554,7 @@ jobs:
               @SuppressLint("SetJavaScriptEnabled")
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
+                  activeInstance = this
                   requestNotificationPermissionIfNeeded()
 
                   webView = WebView(this).apply {
@@ -537,46 +580,13 @@ jobs:
                   }
                   setContentView(webView)
                   webView.loadUrl("file:///android_asset/index.html")
-                  handleWidgetCommand(intent, finishIfBackgroundToggle = false)
               }
 
-              override fun onNewIntent(intent: Intent) {
-                  super.onNewIntent(intent)
-                  setIntent(intent)
-                  handleWidgetCommand(intent, finishIfBackgroundToggle = true)
-              }
-
-              private fun handleWidgetCommand(intent: Intent?, finishIfBackgroundToggle: Boolean) {
-                  val cmd = intent?.getStringExtra(AuraWidgetReceiver.EXTRA_WIDGET_CMD) ?: return
-                  when (cmd) {
-                      AuraWidgetReceiver.CMD_TOGGLE -> {
-                          val habitId = intent.getStringExtra(AuraWidgetReceiver.EXTRA_HABIT_ID) ?: return
-                          AuraSyncStore.toggleHabitFromWidget(this, habitId)
-                          AuraWidgetReceiver.refreshAllWidgets(this)
-                          if (pageReady) pushPendingWidgetChangesToWeb()
-                          if (finishIfBackgroundToggle) {
-                              moveTaskToBack(true)
-                          }
-                      }
-                      AuraWidgetReceiver.CMD_NEXT_QUOTE -> {
-                          AuraSyncStore.nextQuote(this)
-                          AuraWidgetReceiver.refreshAllWidgets(this)
-                          if (finishIfBackgroundToggle) {
-                              moveTaskToBack(true)
-                          }
-                      }
-                      AuraWidgetReceiver.CMD_NEXT_PAGE -> {
-                          val total = AuraSyncStore.loadHabits(this).size
-                          AuraSyncStore.nextPage(this, total)
-                          AuraWidgetReceiver.refreshAllWidgets(this)
-                          if (finishIfBackgroundToggle) {
-                              moveTaskToBack(true)
-                          }
-                      }
-                      AuraWidgetReceiver.CMD_OPEN_APP -> {
-                          if (pageReady) pushPendingWidgetChangesToWeb()
-                      }
+              override fun onDestroy() {
+                  if (activeInstance == this) {
+                      activeInstance = null
                   }
+                  super.onDestroy()
               }
 
               override fun onResume() {
@@ -638,8 +648,8 @@ jobs:
               applicationId = "com.aura.mindfulhabits"
               minSdk = 26
               targetSdk = 35
-              versionCode = 16
-              versionName = "1.15"
+              versionCode = 17
+              versionName = "1.16"
             }
 
             compileOptions {
@@ -694,217 +704,6 @@ jobs:
                 android:exported="true">
                 <intent-filter>
                   <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                  <action android:name="com.aura.mindfulhabits.ACTION_TOGGLE_HABIT" />
-                  <action android:name="com.aura.mindfulhabits.ACTION_NEXT_QUOTE" />
-                </intent-filter>
-                <meta-data
-                  android:name="android.appwidget.provider"
-                  android:resource="@xml/aura_widget_info" />
-              </receiver>
-            </application>
-          </manifest>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/xml/aura_widget_info.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-            android:minWidth="250dp"
-            android:minHeight="64dp"
-            android:targetCellWidth="4"
-            android:targetCellHeight="1"
-            android:updatePeriodMillis="1800000"
-            android:resizeMode="horizontal|vertical"
-            android:widgetCategory="home_screen" />
-          EOF
-
-          cat << 'EOF' > app/src/main/res/drawable/bg_widget_shell.xml
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-            <solid android:color="#F4F8FC" />
-            <corners android:radius="20dp" />
-          </shape>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/drawable/bg_cloud_btn.xml
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-            <solid android:color="#E3F2FA" />
-            <corners android:radius="12dp" />
-          </shape>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/drawable/bg_badge_soft.xml
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-            <solid android:color="#E3F6EE" />
-            <corners android:radius="10dp" />
-          </shape>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/drawable/bg_pill_mist.xml
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-            <solid android:color="#FFFFFF" />
-            <corners android:radius="12dp" />
-          </shape>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/drawable/bg_pill_mint.xml
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-            <solid android:color="#E3F6EE" />
-            <corners android:radius="12dp" />
-          </shape>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/layout/aura_widget_layout.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:gravity="center_vertical"
-            android:background="@drawable/bg_widget_shell"
-            android:paddingLeft="11dp"
-            android:paddingRight="11dp"
-            android:paddingTop="7dp"
-            android:paddingBottom="7dp">
-            <LinearLayout
-              android:id="@+id/widget_quote_row"
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              android:orientation="horizontal"
-              android:gravity="center_vertical">
-              <TextView
-                android:id="@+id/widget_quote_text"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:text="Small steps every day"
-                android:textColor="#475569"
-                android:textSize="11sp" />
-              <TextView
-                android:id="@+id/widget_percent_badge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="6dp"
-                android:background="@drawable/bg_badge_soft"
-                android:paddingLeft="7dp"
-                android:paddingRight="7dp"
-                android:paddingTop="2dp"
-                android:paddingBottom="2dp"
-                android:text="0%"
-                android:textColor="#1E293B"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-            </LinearLayout>
-            <LinearLayout
-              android:layout_width="match_parent"
-              android:layout_height="36dp"
-              android:layout_marginTop="5dp"
-              android:orientation="horizontal"
-              android:gravity="center_vertical">
-              <TextView
-                android:id="@+id/widget_cloud_btn"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_cloud_btn"
-                android:gravity="center"
-                android:text="☁️"
-                android:textSize="16sp" />
-              <TextView
-                android:id="@+id/habit_pill_0"
-                android:layout_width="0dp"
-                android:layout_height="34dp"
-                android:layout_weight="1"
-                android:layout_marginLeft="5dp"
-                android:background="@drawable/bg_pill_mist"
-                android:gravity="center"
-                android:paddingLeft="6dp"
-                android:paddingRight="6dp"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:text="Habit 1"
-                android:textColor="#334155"
-                android:textSize="11sp"
-                android:visibility="gone" />
-              <TextView
-                android:id="@+id/habit_pill_1"
-                android:layout_width="0dp"
-                android:layout_height="34dp"
-                android:layout_weight="1"
-                android:layout_marginLeft="5dp"
-                android:background="@drawable/bg_pill_mist"
-                android:gravity="center"
-                android:paddingLeft="6dp"
-                android:paddingRight="6dp"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:text="Habit 2"
-                android:textColor="#334155"
-                android:textSize="11sp"
-                android:visibility="gone" />
-              <TextView
-                android:id="@+id/habit_pill_2"
-                android:layout_width="0dp"
-                android:layout_height="34dp"
-                android:layout_weight="1"
-                android:layout_marginLeft="5dp"
-                android:background="@drawable/bg_pill_mist"
-                android:gravity="center"
-                android:paddingLeft="6dp"
-                android:paddingRight="6dp"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:text="Habit 3"
-                android:textColor="#334155"
-                android:textSize="11sp"
-                android:visibility="gone" />
-              <TextView
-                android:id="@+id/habit_pill_3"
-                android:layout_width="0dp"
-                android:layout_height="34dp"
-                android:layout_weight="1"
-                android:layout_marginLeft="5dp"
-                android:background="@drawable/bg_pill_mist"
-                android:gravity="center"
-                android:paddingLeft="6dp"
-                android:paddingRight="6dp"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:text="Habit 4"
-                android:textColor="#334155"
-                android:textSize="11sp"
-                android:visibility="gone" />
-              <TextView
-                android:id="@+id/widget_next_btn"
-                android:layout_width="28dp"
-                android:layout_height="34dp"
-                android:layout_marginLeft="4dp"
-                android:background="@drawable/bg_cloud_btn"
-                android:gravity="center"
-                android:text="›"
-                android:textColor="#334155"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
-            </LinearLayout>
-          </LinearLayout>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/drawable/ic_aura_app.xml
-          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-            <path android:fillColor="#14F8FAFC" android:pathData="M0,0h108v108h-108z" />
-            <path android:fillColor="#44DDD6FE" android:pathData="M54,14A40,40 0 1,1 53.99,14Z" />
-            <path android:fillColor="#66BAE6FD" android:pathData="M54,23A31,31 0 1,1 53.99,23Z" />
-            <path android:fillColor="#88E9D5FF" android:pathData="M61,32A23,23 0 1,1 60.99,32Z" />
-            <path android:fillColor="#FFFFFF" android:pathData="M39,65c-5.8,0 -10.5,-4.7 -10.5,-10.5 0,-5.3 4,-9.7 9.2,-10.4C40,38.4 45.7,34.4 52.4,34.4c8.5,0 15.4,6.9 15.4,15.4 0,0.5 0,1.1 -0.1,1.6 4.5,1.1 8,5.2 8,10 0,5.7 -4.6,10.3 -10.3,10.3H39z" />
-          </vector>
-          EOF
-
-      - name: Build Debug APK
-        run: gradle assembleDebug
-
-      - name: Upload Ready-to-Install APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Aura-Mindful-App-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+                  <action android:name="com.aura.mindfulhabits.WIDGET_TOGGLE" />
+                  <action android:name
  
